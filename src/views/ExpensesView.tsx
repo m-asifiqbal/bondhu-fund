@@ -461,7 +461,7 @@ export const ExpensesView: React.FC = () => {
                   className={`p-3 rounded-2xl border text-left transition-all min-w-0 ${
                     isSelected
                       ? 'border-slate-900 dark:border-white shadow-md ring-2 ring-slate-900/10 dark:ring-white/10 bg-slate-50 dark:bg-slate-800'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-[#15232b]'
+                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-night-15232b'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-2">
@@ -492,7 +492,7 @@ export const ExpensesView: React.FC = () => {
           </div>
         </div>
 
-        <div className="tbl-filter p-4 bg-slate-50 dark:bg-[#121f26] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 text-xs">
+        <div className="tbl-filter p-4 bg-slate-50 dark:bg-night-121f26 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 text-xs">
           <div className="relative filter-search">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -592,7 +592,7 @@ export const ExpensesView: React.FC = () => {
           <>
             <div className="overflow-x-auto w-full">
               <table className="w-full min-w-[880px] text-left text-xs text-slate-800 dark:text-slate-200">
-                <thead className="bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                <thead className="bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                   <tr>
 <th className="py-3 px-4 w-12 text-center">{t('common.no', 'No.')}</th>
                     <th className="py-3 px-4">{t('common.date', 'Date')}</th>
@@ -619,7 +619,7 @@ export const ExpensesView: React.FC = () => {
                     displayedExpenses.map((e, __i) => {
                       const st = styleIndex(e.category);
                       return (
-                        <tr key={e.id} className="hover:bg-slate-50/80 dark:hover:bg-[#1a2b34] transition-colors">
+                        <tr key={e.id} className="hover:bg-slate-50/80 dark:hover:bg-night-1a2b34 transition-colors">
 <td className="py-3 px-4 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums">{serial((safePage - 1) * limit + __i + 1)}</td>
                           <td className="py-3 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">{formatDate(e.expense_date)}</td>
                           <td className="py-3 px-4">
@@ -696,7 +696,7 @@ export const ExpensesView: React.FC = () => {
               </table>
             </div>
 
-            <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-[#132026]/50">
+            <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-night-132026/50">
               <span className="font-medium text-[11px]">
                 {t('finance.showing_range', 'Showing {from}–{to} of {total}')
                   .replace('{from}', n(startIdx))
@@ -854,7 +854,7 @@ export const ExpensesView: React.FC = () => {
       >
         {verifyExpense && (
           <form id="verify-form" onSubmit={handleVerifySubmit} className="space-y-4 text-xs">
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#121f26] border border-slate-200 dark:border-slate-800">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-night-121f26 border border-slate-200 dark:border-slate-800">
               <p className="font-bold text-slate-900 dark:text-white">{verifyExpense.title}</p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">{tv(verifyExpense.category)}</p>
             </div>

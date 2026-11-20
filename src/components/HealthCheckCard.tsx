@@ -38,7 +38,7 @@ export const HealthCheckCard: React.FC = () => {
     <div className="card-base p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="w-10 h-10 rounded-xl bg-brand-light dark:bg-emerald-950/50 text-brand dark:text-emerald-400 flex items-center justify-center"><Stethoscope size={18} /></span>
+          <span className="w-10 h-10 rounded-xl bg-brand-light dark:bg-accent-950/50 text-brand dark:text-accent-400 flex items-center justify-center"><Stethoscope size={18} /></span>
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('health.title', 'Accounting health check')}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-w-xl">
@@ -70,13 +70,13 @@ export const HealthCheckCard: React.FC = () => {
               ['health.fund', 'Fund balance', formatCurrency(report.totals.fundBalance)],
               ['health.cash', 'Cash in hand', formatCurrency(report.totals.cashInHand)],
             ] as const).map(([k, en, v]) => (
-              <div key={k} className="rounded-xl border border-slate-200 dark:border-[#22353f] p-3 min-w-0">
+              <div key={k} className="rounded-xl border border-slate-200 dark:border-night-22353f p-3 min-w-0">
                 <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate">{t(k, en)}</div>
                 <div className="text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">{v}</div>
               </div>
             ))}
           </div>
-          <ul className="divide-y divide-slate-100 dark:divide-[#1b2c34] rounded-xl border border-slate-200 dark:border-[#22353f]">
+          <ul className="divide-y divide-slate-100 dark:divide-night-1b2c34 rounded-xl border border-slate-200 dark:border-night-22353f">
             {report.checks.map(c => (
               <li key={c.id}>
                 <button type="button" disabled={!c.details.length} onClick={() => setOpen(o => (o === c.id ? null : c.id))}

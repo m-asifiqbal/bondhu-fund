@@ -112,7 +112,7 @@ export const FinesView: React.FC = () => {
 
   const th = 'py-2.5 px-3 font-bold';
   const tableWrap = (children: React.ReactNode) => <div className="overflow-x-auto"><table className="w-full text-left text-xs">{children}</table></div>;
-  const thead = (cols: Array<[string, string?]>) => <thead className="bg-slate-50 dark:bg-[#111e24] text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400"><tr>{cols.map(([c, cls], i) => <th key={i} className={`${th} ${cls || ''}`}>{c}</th>)}</tr></thead>;
+  const thead = (cols: Array<[string, string?]>) => <thead className="bg-slate-50 dark:bg-night-111e24 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400"><tr>{cols.map(([c, cls], i) => <th key={i} className={`${th} ${cls || ''}`}>{c}</th>)}</tr></thead>;
   const tbody = 'divide-y divide-slate-100 dark:divide-slate-800/80 font-medium';
   const empty = (text: string) => <p className="p-10 text-center text-xs text-slate-400">{text}</p>;
 
@@ -172,7 +172,7 @@ export const FinesView: React.FC = () => {
                   {Math.abs(b.parts.unshared) >= 0.005 && line(b.parts.unshared > 0 ? '+' : '−', t('fines.l_unshared', 'Profit nobody could share'), Math.abs(b.parts.unshared), t('fines.l_unshared_h', 'earned when no member was in the fund'))}
                   {line('=', t('fines.l_reserve', 'The fund\'s own reserve'), b.reserve, undefined, true)}
                 </div>
-                <div className="rounded-xl bg-slate-50 dark:bg-[#121f26] border border-slate-200 dark:border-slate-800 p-4 text-xs space-y-2.5 self-start">
+                <div className="rounded-xl bg-slate-50 dark:bg-night-121f26 border border-slate-200 dark:border-slate-800 p-4 text-xs space-y-2.5 self-start">
                   <div className="flex justify-between"><span className="text-slate-500">{t('fines.b_fund', 'Fund balance (at cost)')}</span><b className="tabular-nums">{money(b.fundBalance)}</b></div>
                   <div className="flex justify-between"><span className="text-slate-500">{t('fines.b_owed', 'Owed to {n} members').replace('{n}', n(b.members))}</span><b className="tabular-nums">− {money(b.owedToMembers)}</b></div>
                   <div className="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-2"><span className="font-bold text-slate-800 dark:text-slate-100">{t('fines.l_reserve', 'The fund\'s own reserve')}</span><b className={`tabular-nums ${b.reserve < 0 ? 'text-rose-600' : 'text-emerald-700 dark:text-emerald-400'}`}>{money(b.reserve)}</b></div>
@@ -224,14 +224,14 @@ export const FinesView: React.FC = () => {
                   <td className="py-2.5 px-3 text-right tabular-nums font-black text-slate-900 dark:text-white">{money(r.amount)}</td>
                   <td className="py-2.5 px-3">{r.method || dash}</td>
                 </tr>))}</tbody>
-              <tfoot><tr className="bg-slate-50 dark:bg-[#111e24] font-black"><td className="py-2.5 px-3" colSpan={7}>{t('fines.total', 'Total')} · {t('fines.n_fines', '{n} fines').replace('{n}', n(data.totals.count))}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(data.totals.total)}</td><td /></tr></tfoot>
+              <tfoot><tr className="bg-slate-50 dark:bg-night-111e24 font-black"><td className="py-2.5 px-3" colSpan={7}>{t('fines.total', 'Total')} · {t('fines.n_fines', '{n} fines').replace('{n}', n(data.totals.count))}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(data.totals.total)}</td><td /></tr></tfoot>
             </>))}
 
             {tab === 'month' && (data.byMonth.length === 0 ? empty(t('fines.no_match', 'No fine matches these filters.')) : tableWrap(<>
               {thead([[t('common.no', 'No.'), 'w-12 text-center'], [t('common.month', 'Month')], [t('fines.src_contribution', 'Late fee'), 'text-right'], [t('fines.src_loan', 'Loan penalty'), 'text-right'], [t('fines.total', 'Total'), 'text-right'], [t('fines.count', 'Fines'), 'text-right']])}
               <tbody className={tbody}>{data.byMonth.map((m, i) => (
                 <tr key={m.month}><td className="py-2.5 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums">{serial(i + 1)}</td><td className="py-2.5 px-3 font-bold">{formatMonth(m.month)}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(m.contribution)}</td><td className="py-2.5 px-3 text-right tabular-nums">{m.loan ? money(m.loan) : dash}</td><td className="py-2.5 px-3 text-right tabular-nums font-black">{money(m.total)}</td><td className="py-2.5 px-3 text-right tabular-nums">{n(m.count)}</td></tr>))}</tbody>
-              <tfoot><tr className="bg-slate-50 dark:bg-[#111e24] font-black"><td className="py-2.5 px-3" colSpan={2}>{t('fines.total', 'Total')}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(data.totals.contribution)}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(data.totals.loan)}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(data.totals.total)}</td><td className="py-2.5 px-3 text-right tabular-nums">{n(data.totals.count)}</td></tr></tfoot>
+              <tfoot><tr className="bg-slate-50 dark:bg-night-111e24 font-black"><td className="py-2.5 px-3" colSpan={2}>{t('fines.total', 'Total')}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(data.totals.contribution)}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(data.totals.loan)}</td><td className="py-2.5 px-3 text-right tabular-nums">{money(data.totals.total)}</td><td className="py-2.5 px-3 text-right tabular-nums">{n(data.totals.count)}</td></tr></tfoot>
             </>))}
 
             {tab === 'member' && (data.byMember.length === 0 ? empty(t('fines.no_match', 'No fine matches these filters.')) : tableWrap(<>

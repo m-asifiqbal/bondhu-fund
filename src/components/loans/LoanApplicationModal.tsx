@@ -83,7 +83,7 @@ export const LoanApplicationModal: React.FC<Props> = ({ applicationId, onClose, 
   };
 
   const tile = (label: string, value: string, sub?: React.ReactNode) => (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] p-3 min-w-0">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 p-3 min-w-0">
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">{label}</div>
       <div className="text-base font-black tabular-nums mt-1 truncate text-slate-900 dark:text-white" title={value}>{value}</div>
       {sub && <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{sub}</div>}
@@ -149,7 +149,7 @@ export const LoanApplicationModal: React.FC<Props> = ({ applicationId, onClose, 
             ))}
 
             {/* the steps */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] px-4 divide-y divide-slate-100 dark:divide-slate-800/80">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 px-4 divide-y divide-slate-100 dark:divide-slate-800/80">
               {step(true, t('loan.step1', '1. Loan prepared'), t('loan.step1_body', 'Terms and guarantor are recorded and fixed. They are exactly what the consent paper shows.'))}
               {step(false, t('loan.step2', '2. Consent paper'), t('loan.step2_body', 'Print it. The borrower and the guarantor sign (and a witness), and the fund countersigns.'),
                 <button type="button" onClick={generate} className="btn btn-outline btn-sm"><FileDown size={13} />{t('loan.paper_btn', 'Generate consent paper (PDF)')}</button>)}
@@ -171,7 +171,7 @@ export const LoanApplicationModal: React.FC<Props> = ({ applicationId, onClose, 
               {tile(t('loan.total_payable', 'Total to repay'), formatCurrency(a.total_payable), `${t('loan.paid_via', 'Paid out through')}: ${tv(a.payment_method || '') || '—'}`)}
             </div>
 
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] p-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 p-4">
               <div className="flex items-center gap-2 text-[12px] font-black text-slate-900 dark:text-white mb-1.5">
                 <ShieldCheck size={15} className="text-emerald-700 dark:text-emerald-400" />{t('loan.guarantor', 'Guarantor')}
                 {g && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">{g.type === 'member' ? t('loan.g_type_member', 'Fund member') : t('loan.g_type_out', 'Outside person')}</span>}
@@ -187,7 +187,7 @@ export const LoanApplicationModal: React.FC<Props> = ({ applicationId, onClose, 
             </div>
 
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-              <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#111e24] text-[11px] font-black text-slate-800 dark:text-slate-100">{t('loan.schedule', 'Repayment schedule')}</div>
+              <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-night-111e24 text-[11px] font-black text-slate-800 dark:text-slate-100">{t('loan.schedule', 'Repayment schedule')}</div>
               <table className="w-full text-left tabular-nums">
                 <thead><tr><th className={`${th} text-center w-10`}>#</th><th className={th}>{t('loan.due_on', 'Due date')}</th><th className={`${th} text-right`}>{t('loan.principal', 'Principal')}</th><th className={`${th} text-right`}>{t('loan.interest', 'Interest')}</th><th className={`${th} text-right`}>{t('loan.installment', 'Installment')}</th></tr></thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">
@@ -198,7 +198,7 @@ export const LoanApplicationModal: React.FC<Props> = ({ applicationId, onClose, 
                 </tbody>
               </table>
               {rows.length > 6 && (
-                <button type="button" onClick={() => setShowAll(s => !s)} className="w-full py-2 text-[11px] font-bold text-emerald-800 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-[#1a2b34] border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1">
+                <button type="button" onClick={() => setShowAll(s => !s)} className="w-full py-2 text-[11px] font-bold text-emerald-800 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-night-1a2b34 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1">
                   {showAll ? <><ChevronUp size={13} />{t('loan.show_less', 'Show fewer')}</> : <><ChevronDown size={13} />{t('loan.show_all', 'Show all {n} installments').replace('{n}', n(rows.length))}</>}
                 </button>
               )}

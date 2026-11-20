@@ -4,6 +4,21 @@ All notable changes, newest first. Dates are commit dates. Detailed notes for th
 
 The database format is unchanged (schema 9) since 2.8.0.
 
+## 2.9.1, 2026-11-20
+
+**Google Drive: safer sync, a calmer screen, real progress**
+- **An empty computer can no longer overwrite Google Drive.** A sync looks at Drive first: an empty computer restores (from the newest copy that still has data), an empty Drive receives an upload, and when both have data that was entered separately the user chooses *Combine both*, *Use Google Drive's data* or *Use this computer's data*. See [docs/GOOGLE_SYNC.md](docs/GOOGLE_SYNC.md) section 5.
+- **Combine**: the Drive copy is restored and only the records that exist just on this computer are added (members, payments, expenses, investments, returns); a safety copy is kept.
+- **New Google Drive screen** replacing the two old cards: one status with one action, two switches (automatic backup, PIN), the rest folded away; tabs *Sync* and *Backup files*; a combine dialog that shows what each side holds.
+- **Live progress** for every sync, backup and restore: title, percentage bar, step list, real download figures, retry countdown, and a clear error state. English and Bangla.
+- Wiping the data starts a new history, so data entered afterwards is combined with the Drive copy.
+- `scripts/capture-google.js` drives the real app against the fake Google server and saves the screenshots.
+
+**Settings → Appearance: colour themes, fluent Bangla, smoother motion** ([docs/THEMES.md](docs/THEMES.md))
+- **Ten colour themes plus your own colour**, each with a matching **night** version (surfaces take a faint tint of the same hue). Live day / night preview; the original Emerald look is unchanged.
+- **Bangla reviewed end to end**: about 380 strings reworded to natural Bangla with one glossary, 38 missing translations added.
+- **Motion and micro-interactions**: screens ease in with staggered blocks; dashboard figures count up from zero in under a second with a soft landing, one card after another; buttons, chips and tabs get a firm press and a quiet ripple; switches spring, check boxes draw their tick, invalid fields shake once, menus open in 150 ms, dialogs and toasts land softly; charts and bars animate; theme changes glide; all off with Windows' *reduce motion*. (Toasts previously had no animation at all: the animation classes they used were not installed.)
+
 ## 2.9.0, 2026-11-19
 
 First built and tested as *2.9.0 test 1*, then published as the final 2.9.0.

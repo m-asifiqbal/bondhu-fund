@@ -69,6 +69,9 @@ function tx<T>(fn: () => T): T {
 let changeHook: (() => void) | null = null;
 /** Google sync wants to know when real data changed (not sign-ins or backup log lines). */
 export function setChangeHook(fn: (() => void) | null) { changeHook = fn; }
+let resetHook: (() => void) | null = null;
+/** Cloud sync wants to know when the business data was wiped: what is entered afterwards is a NEW history, to be combined with the cloud copy (never to replace it). */
+export function setResetHook(fn: (() => void) | null) { resetHook = fn; }
 
 let accessGate: ((username: string) => string | null) | null = null;
 /** The software licence: while it returns a message for a username, that user cannot sign in or keep working (iqbal_labs is never asked). Nothing in the data is touched. */
@@ -3408,6 +3411,110 @@ export function logBackup(fileName: string, filePath: string, size: number, type
 export function syncHasData(): boolean {
   return ['members', 'collections', 'expenses', 'investments', 'investment_returns', 'member_settlements', 'personal_loans', 'loan_applications'].some(t => num(`SELECT COUNT(*) FROM ${t}`) > 0);
 }
+/** The same counts for a snapshot that is not open (used to look for an earlier Google Drive copy that still has data). null = unreadable. */
+export function countsOfBytes(bytes: Buffer): Record<string, number> | null {
+  let tmp: any = null;
+  try {
+    tmp = new SQL.Database(new Uint8Array(bytes));
+    const c = (t: string) => { try { return Number(tmp.exec(`SELECT COUNT(*) FROM ${t}`)[0]?.values?.[0]?.[0]) || 0; } catch { return 0; } };
+    return { members: c('members'), collections: c('collections'), expenses: c('expenses'), investments: c('investments'), loans: c('personal_loans'), drafts: c('loan_applications'), users: c('users') };
+  } catch { return null; } finally { try { tmp?.close(); } catch { /* ignore */ } }
+}
+
+// ---------------------------------------------------------------------------
+// Combine: what is on this computer, added on top of a copy restored from Google Drive
+// ---------------------------------------------------------------------------
+export interface MergeRecords {
+  members: Row[]; collections: Row[]; expenses: Row[]; investments: Row[]; returns: Row[];
+  /** things that cannot be combined automatically (they stay in the safety copy of this computer's data) */
+  others: { loans: number; drafts: number; settlements: number };
+}
+export interface MergeReport {
+  members: number; payments: number; expenses: number; investments: number; returns: number;
+  /** same record on both sides with different figures: the Google Drive version was kept */
+  kept: number; skipped: string[]; others: { loans: number; drafts: number; settlements: number };
+}
+/** Everything on this computer that the combine may add to the restored copy. Read before the data is replaced. */
+export function exportRecords(): MergeRecords {
+  const members = all('SELECT * FROM members');
+  const nidOf = new Map<number, string>(members.map(m => [Number(m.id), String(m.nid)]));
+  return {
+    members,
+    collections: all('SELECT * FROM collections').map(c => ({ ...c, nid: nidOf.get(Number(c.member_id)) })),
+    expenses: all('SELECT * FROM expenses'),
+    investments: all('SELECT * FROM investments'),
+    returns: all('SELECT r.*, i.name AS inv_name, i.purchase_date AS inv_date, i.invested_amount AS inv_amount FROM investment_returns r JOIN investments i ON i.id = r.investment_id'),
+    others: { loans: num('SELECT COUNT(*) FROM personal_loans'), drafts: num('SELECT COUNT(*) FROM loan_applications'), settlements: num('SELECT COUNT(*) FROM member_settlements') },
+  };
+}
+/**
+ * Adds the records that exist only in `rec` (this computer's data from before the restore) to the data now loaded (the Google Drive copy).
+ * The same record on both sides is never duplicated: members are the same person by National ID, a payment is the same by member and month,
+ * and expenses, investments and returns by their date, name and amount. When both sides have the same record with different figures, the
+ * Google Drive version wins and is counted in `kept`. Loans, drafts and settlements are not combined (they are counted, and stay in the safety copy).
+ */
+export function mergeRecords(rec: MergeRecords): MergeReport {
+  const report: MergeReport = { members: 0, payments: 0, expenses: 0, investments: 0, returns: 0, kept: 0, skipped: [], others: rec.others };
+  const lastSettle = String(get('SELECT MAX(settlement_date) AS d FROM member_settlements')?.d || '');
+  const settled = new Set<number>(all('SELECT member_id FROM member_settlements').map(r => Number(r.member_id)));
+  const master = (type: string, name: any) => { const n = String(name || '').trim(); if (n) run('INSERT OR IGNORE INTO master_data (type, name, description) VALUES (?,?,?)', [type, n, 'Added when two copies of the data were combined']); };
+  tx(() => {
+    // the same person: by National ID, or (for an old member without one) by member code and name
+    const keyOf = (m: Row) => (m.nid ? `n:${m.nid}` : `c:${String(m.member_code).toLowerCase()}|${String(m.name).toLowerCase()}`);
+    const idByNid = new Map<string, number>(all('SELECT id, nid, member_code, name FROM members').map(m => [keyOf(m), Number(m.id)]));
+    const mapId = new Map<number, number>();
+    for (const m of rec.members) {
+      const have = idByNid.get(keyOf(m));
+      if (have) { mapId.set(Number(m.id), have); continue; }
+      const code = get('SELECT 1 FROM members WHERE member_code = ?', [m.member_code]) ? getNextMemberCode() : m.member_code;
+      run(`INSERT INTO members (member_code, name, name_bn, phone, email, designation, status, monthly_due, join_date, avatar_initials, opening_balance, notes, nid)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [code, m.name, m.name_bn ?? null, m.phone ?? '', m.email ?? '', m.designation ?? 'Member', m.status ?? 'Active', m.monthly_due, m.join_date, m.avatar_initials || initials(String(m.name)), m.opening_balance ?? 0, m.notes ?? '', m.nid]);
+      const id = lastId(); mapId.set(Number(m.id), id); idByNid.set(keyOf(m), id); report.members++;
+    }
+    for (const c of rec.collections) {
+      const mid = mapId.get(Number(c.member_id)); if (!mid) continue;
+      const same = get('SELECT total_amount FROM collections WHERE member_id = ? AND payment_month = ?', [mid, c.payment_month]);
+      if (same) { if (Math.abs(Number(same.total_amount) - Number(c.total_amount)) > 0.005) report.kept++; continue; }
+      if (settled.has(mid) || (lastSettle && String(c.payment_date) <= lastSettle)) { report.skipped.push(`payment ${c.payment_month} (the member was settled in the Google Drive copy)`); continue; }
+      master('payment_method', c.payment_method);
+      run('INSERT INTO collections (member_id, payment_month, payment_date, contribution_amount, late_fee, total_amount, payment_method, trx_id, note, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        [mid, c.payment_month, c.payment_date, c.contribution_amount, c.late_fee, c.total_amount, c.payment_method || 'Cash', c.trx_id ?? '', c.note ?? '', c.created_by ?? actor]);
+      report.payments++;
+    }
+    for (const e of rec.expenses) {
+      if (get('SELECT 1 FROM expenses WHERE expense_date = ? AND title = ? AND amount = ? AND COALESCE(payee, \'\') = ?', [e.expense_date, e.title, e.amount, e.payee ?? ''])) continue;
+      if (lastSettle && String(e.expense_date) <= lastSettle) { report.skipped.push(`expense "${e.title}" (dated before a settlement in the Google Drive copy)`); continue; }
+      master('expense_category', e.category);
+      run('INSERT INTO expenses (title, category, amount, expense_date, payee, receipt_ref, status, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?)',
+        [e.title, e.category, e.amount, e.expense_date, e.payee ?? '', e.receipt_ref ?? '', e.status ?? 'Verified', e.notes ?? '', e.created_by ?? actor]);
+      report.expenses++;
+    }
+    const invId = new Map<number, number>();
+    for (const i of rec.investments) {
+      const have = get('SELECT id FROM investments WHERE name = ? AND purchase_date = ? AND invested_amount = ?', [i.name, i.purchase_date, i.invested_amount]);
+      if (have) { invId.set(Number(i.id), Number(have.id)); continue; }
+      master('investment_sector', i.sector);
+      run(`INSERT INTO investments (name, sector, purchase_date, invested_amount, current_estimated_value, status, review_date, location_details, notes, sold_date, sold_amount, created_by)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        [i.name, i.sector, i.purchase_date, i.invested_amount, i.current_estimated_value, i.status ?? 'Growing', i.review_date ?? null, i.location_details ?? '', i.notes ?? '', i.sold_date ?? null, i.sold_amount ?? null, i.created_by ?? actor]);
+      invId.set(Number(i.id), lastId()); report.investments++;
+    }
+    for (const r of rec.returns) {
+      const iid = invId.get(Number(r.investment_id)); if (!iid) continue;
+      if (get('SELECT 1 FROM investment_returns WHERE investment_id = ? AND entry_type = ? AND amount = ? AND entry_date = ?', [iid, r.entry_type, r.amount, r.entry_date])) continue;
+      if (lastSettle && String(r.entry_date) <= lastSettle) { report.skipped.push(`investment ${String(r.entry_type).toLowerCase()} of ${r.amount} (dated before a settlement in the Google Drive copy)`); continue; }
+      master('payment_method', r.payment_method);
+      run('INSERT INTO investment_returns (investment_id, entry_type, amount, entry_date, payment_method, reference, note, created_by) VALUES (?,?,?,?,?,?,?,?)',
+        [iid, r.entry_type, r.amount, r.entry_date, r.payment_method ?? '', r.reference ?? '', r.note ?? '', r.created_by ?? actor]);
+      report.returns++;
+    }
+    audit('merge', 'sync', null, `combined two copies: +${report.members} members, +${report.payments} payments, +${report.expenses} expenses, +${report.investments} investments, +${report.returns} returns`);
+  });
+  mutated();
+  return report;
+}
+
 export function syncCounts() {
   const c = (t: string) => num(`SELECT COUNT(*) FROM ${t}`);
   return { members: c('members'), collections: c('collections'), expenses: c('expenses'), investments: c('investments'), loans: c('personal_loans'), drafts: c('loan_applications'), users: c('users') };
@@ -3453,6 +3560,7 @@ function resetDatabase(keepSetup = true) {
     run(`DELETE FROM sqlite_sequence WHERE name IN ('loan_applications','loan_repayments','personal_loans','member_settlements','investment_returns','collections','members','investments','expenses')`);
     audit('reset', 'database', null, keepSetup ? 'business data cleared' : 'factory reset');
   });
+  try { resetHook?.(); } catch { /* sync must never break a reset */ }
   ensureDefaults();
   ensureAccounts();
   mutated();

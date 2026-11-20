@@ -22,13 +22,13 @@ export const AccessMatrix: React.FC<Props> = ({ value, defaults, onChange, role,
   const icon = (l: AccessLevel) => l === 'none' ? <Ban size={12} /> : l === 'view' ? <Eye size={12} /> : <Pencil size={12} />;
   const tone = (l: AccessLevel) => l === 'none'
     ? 'bg-slate-600 text-white border-slate-600'
-    : l === 'view' ? 'bg-sky-600 text-white border-sky-600' : 'bg-[#0f4a3c] text-white border-[#0f4a3c] dark:bg-emerald-600 dark:border-emerald-600';
+    : l === 'view' ? 'bg-sky-600 text-white border-sky-600' : 'bg-accent-800 text-white border-accent-800 dark:bg-accent-600 dark:border-accent-600';
 
   return (
     <div className="space-y-4">
       {MODULE_GROUPS.map(g => (
         <div key={g.key} className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-          <div className="px-4 py-2 bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="px-4 py-2 bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {language === 'bn' ? g.title[1] : g.title[0]}
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -51,7 +51,7 @@ export const AccessMatrix: React.FC<Props> = ({ value, defaults, onChange, role,
                       return (
                         <button key={l} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => onChange(m, l)}
                           title={disabled && !readOnly ? t('access.auditor_cap', 'An Auditor can never edit') : undefined}
-                          className={`px-3 py-1.5 text-[11px] font-bold flex items-center gap-1 border-r last:border-r-0 border-slate-200 dark:border-slate-700 transition-colors ${on ? tone(l) : 'bg-white dark:bg-[#142026] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#1a2b34]'} ${disabled && !on ? 'opacity-40 cursor-not-allowed' : ''}`}>
+                          className={`px-3 py-1.5 text-[11px] font-bold flex items-center gap-1 border-r last:border-r-0 border-slate-200 dark:border-slate-700 transition-colors ${on ? tone(l) : 'bg-white dark:bg-night-142026 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-night-1a2b34'} ${disabled && !on ? 'opacity-40 cursor-not-allowed' : ''}`}>
                           {on ? <Check size={12} /> : icon(l)}{levelText(l)}
                         </button>
                       );

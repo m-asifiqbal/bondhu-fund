@@ -271,7 +271,7 @@ export const PersonalLoansView: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {([['d1_30', t('loan.age_1_30', '1–30 days')], ['d31_60', t('loan.age_31_60', '31–60 days')], ['d61_90', t('loan.age_61_90', '61–90 days')], ['d90plus', t('loan.age_90', 'Over 90 days')]] as const).map(([k, label]) => (
-              <div key={k} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] p-3">
+              <div key={k} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 p-3">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</div>
                 <div className={`text-sm font-black mt-1 ${sum.aging[k].count ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`}>{formatCurrency(sum.aging[k].principal)}</div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('loan.age_loans', '{n} loan(s)').replace('{n}', n(sum.aging[k].count))}</div>
@@ -281,7 +281,7 @@ export const PersonalLoansView: React.FC = () => {
           {sum.defaulters.length > 0 && (
             <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-[#111e24] text-[10px] uppercase tracking-wider text-slate-500"><tr>
+                <thead className="bg-slate-50 dark:bg-night-111e24 text-[10px] uppercase tracking-wider text-slate-500"><tr>
                   <th className="py-2 px-3 font-bold">{t('loan.col_loan', 'Loan')}</th><th className="py-2 px-3 font-bold">{t('loan.col_member', 'Member')}</th>
                   <th className="py-2 px-3 font-bold text-right">{t('loan.col_days', 'Days late')}</th><th className="py-2 px-3 font-bold text-right">{t('loan.col_overdue', 'Overdue')}</th><th className="py-2 px-3 font-bold">{t('loan.col_guarantor', 'Guarantor')}</th>
                 </tr></thead>
@@ -328,7 +328,7 @@ export const PersonalLoansView: React.FC = () => {
           <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">{n(loans.length + shownDrafts.length)} {t('finance.records', 'records')}</span>
         </div>
 
-        <div className="tbl-filter p-4 bg-slate-50 dark:bg-[#121f26] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 text-xs">
+        <div className="tbl-filter p-4 bg-slate-50 dark:bg-night-121f26 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 text-xs">
           <div className="relative filter-search">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input type="text" placeholder={t('loan.search_ph', 'Search member, loan no., purpose…')} aria-label={t('common.search', 'Search')}
@@ -382,10 +382,10 @@ export const PersonalLoansView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto w-full">
             <table className="w-full min-w-[1240px] text-left text-xs text-slate-800 dark:text-slate-200">
-              <thead className="bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+              <thead className="bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                 <tr>
-                  <th className={`${th} text-center sticky left-0 z-20 bg-slate-50 dark:bg-[#111e24]`} style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{t('common.no', 'No.')}</th>
-                  <th className={`${th} sticky z-20 bg-slate-50 dark:bg-[#111e24] sticky-col-edge`} style={{ left: '3.25rem', minWidth: '14rem' }}>{t('common.member', 'Member')}</th>
+                  <th className={`${th} text-center sticky left-0 z-20 bg-slate-50 dark:bg-night-111e24`} style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{t('common.no', 'No.')}</th>
+                  <th className={`${th} sticky z-20 bg-slate-50 dark:bg-night-111e24 sticky-col-edge`} style={{ left: '3.25rem', minWidth: '14rem' }}>{t('common.member', 'Member')}</th>
                   <th className={th}>{t('loan.loan_no', 'Loan')}</th>
                   <th className={th}>{t('loan.date', 'Loan date')}</th>
                   <th className={`${th} text-right`}>{t('loan.amount', 'Loan amount')}</th>
@@ -406,9 +406,9 @@ export const PersonalLoansView: React.FC = () => {
                 ) : [...shownDrafts.map((a, i) => {
                   const ready = a.has_consent && a.consent_file_exists;
                   return (
-                    <tr key={`d${a.id}`} onClick={() => setDraftId(a.id)} className="group bg-amber-50/40 dark:bg-amber-950/10 hover:bg-[#f0f7f3] dark:hover:bg-[#1a2b34] transition-colors cursor-pointer">
-                      <td className="py-3 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums sticky left-0 z-10 bg-amber-50 dark:bg-[#1c2420] group-hover:bg-[#f0f7f3] dark:group-hover:bg-[#1a2b34]" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{serial(i + 1)}</td>
-                      <td className="py-3 px-3 sticky z-10 sticky-col-edge bg-amber-50 dark:bg-[#1c2420] group-hover:bg-[#f0f7f3] dark:group-hover:bg-[#1a2b34]" style={{ left: '3.25rem', minWidth: '14rem' }}>
+                    <tr key={`d${a.id}`} onClick={() => setDraftId(a.id)} className="group bg-amber-50/40 dark:bg-amber-950/10 hover:bg-accent-50 dark:hover:bg-night-1a2b34 transition-colors cursor-pointer">
+                      <td className="py-3 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums sticky left-0 z-10 bg-amber-50 dark:bg-[#1c2420] group-hover:bg-accent-50 dark:group-hover:bg-night-1a2b34" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{serial(i + 1)}</td>
+                      <td className="py-3 px-3 sticky z-10 sticky-col-edge bg-amber-50 dark:bg-[#1c2420] group-hover:bg-accent-50 dark:group-hover:bg-night-1a2b34" style={{ left: '3.25rem', minWidth: '14rem' }}>
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0">{a.avatar_initials || '?'}</div>
                           <div className="min-w-0"><span className="font-bold text-slate-900 dark:text-white block truncate">{bnName(a.member_name, a.member_name_bn)}</span><span className="text-[10px] text-slate-400 block">{a.member_code}</span></div>
@@ -435,11 +435,11 @@ export const PersonalLoansView: React.FC = () => {
                   const open = l.status === 'Active';
                   const late = l.derived_status === 'Overdue';
                   return (
-                    <tr key={l.id} onClick={() => setDetailId(l.id)} className="group hover:bg-[#f0f7f3] dark:hover:bg-[#1a2b34] transition-colors cursor-pointer">
-                      <td className="py-3 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums sticky left-0 z-10 bg-white dark:bg-[#142026] group-hover:bg-[#f0f7f3] dark:group-hover:bg-[#1a2b34]" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{serial(shownDrafts.length + i + 1)}</td>
-                      <td className="py-3 px-3 sticky z-10 sticky-col-edge bg-white dark:bg-[#142026] group-hover:bg-[#f0f7f3] dark:group-hover:bg-[#1a2b34]" style={{ left: '3.25rem', minWidth: '14rem' }}>
+                    <tr key={l.id} onClick={() => setDetailId(l.id)} className="group hover:bg-accent-50 dark:hover:bg-night-1a2b34 transition-colors cursor-pointer">
+                      <td className="py-3 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums sticky left-0 z-10 bg-white dark:bg-night-142026 group-hover:bg-accent-50 dark:group-hover:bg-night-1a2b34" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{serial(shownDrafts.length + i + 1)}</td>
+                      <td className="py-3 px-3 sticky z-10 sticky-col-edge bg-white dark:bg-night-142026 group-hover:bg-accent-50 dark:group-hover:bg-night-1a2b34" style={{ left: '3.25rem', minWidth: '14rem' }}>
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0">{l.avatar_initials || '?'}</div>
+                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-accent-600 to-accent-800 text-white text-[11px] font-bold flex items-center justify-center shrink-0">{l.avatar_initials || '?'}</div>
                           <div className="min-w-0">
                             <span className="font-bold text-slate-900 dark:text-white block truncate">{bnName(l.member_name, l.member_name_bn)}</span>
                             <span className="text-[10px] text-slate-400 block">{l.member_code}</span>

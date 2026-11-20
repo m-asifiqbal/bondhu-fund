@@ -91,7 +91,7 @@ export const PinDialog: React.FC<Props> = ({ open, mode, fileName, onSubmit, onM
           </div>
         )}
         {mode === 'enter' && onMasterSubmit && !master && (
-          <button type="button" onClick={() => { setMaster(true); setPin(''); setError(null); }} className="text-xs font-bold text-[#0f6b50] dark:text-emerald-400 hover:underline">
+          <button type="button" onClick={() => { setMaster(true); setPin(''); setError(null); }} className="text-xs font-bold text-accent-600 dark:text-accent-400 hover:underline">
             {t('pin.forgot', 'Forgot the PIN? Recover as Super User')}
           </button>
         )}

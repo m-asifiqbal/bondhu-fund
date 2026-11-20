@@ -60,19 +60,40 @@ All of it lives in the hidden app-data folder:
 | `bondhu-doc-<sha256>` | a signed loan consent paper (uploaded once, checked by its SHA-256) |
 | `bondhu-backup-<timestamp>.bfbak` | a manual Drive backup (see [section 10](#10-drive-backup-files)) |
 
-## 5. How a sync decides: push, pull, conflict
+## 5. How a sync decides: look at Drive first
 
-Every snapshot has a **revision number**. Each computer remembers the revision it last synced and whether it has changed data since.
+A sync always **looks at Google Drive first**, then decides. The deciding question is *which side has data*, so an empty computer can never wipe the cloud copy.
 
-| Situation | Action |
-|---|---|
-| Drive unchanged since my last sync, and I changed something | **Push**: upload my data as a new revision |
-| Drive has a newer revision and I changed nothing (new computer, or a second PC) | **Pull**: replace my data with Drive's (a safety copy of mine is kept first) |
-| Drive is newer **and** I changed things (two PCs edited separately) | **Conflict**: nothing is overwritten until the user chooses which side to keep; the other side is saved first so it can still be recovered |
-| Drive was rolled back below my revision | Push (this computer holds the newer data) |
-| Another computer pushed while this one was uploading | The upload is abandoned and the half-uploaded copy removed; nothing is overwritten |
+| This computer | Google Drive | What happens |
+|---|---|---|
+| **Empty** (new PC, files deleted, data reset) | Has a copy | **Restore** from Drive. If the newest copy is itself empty, the newest earlier copy that still has data is restored instead |
+| **Empty** | Empty | Nothing to do: it behaves like a new software |
+| Has data | Empty | **Upload** |
+| Has data | Has data, unchanged since my last sync | Upload my changes (or "up to date") |
+| Has data, nothing changed here | Newer copy from another PC | **Restore** Drive's copy (a safety copy of mine is kept first) |
+| Has data **that was entered separately** (a new history: data was wiped and re-entered, or entered before the first sync), or both sides changed | Has data | **Combine dialog**: nothing has changed yet; the user picks *Combine both* (recommended), *Use Google Drive's data* or *Use this computer's data* |
+| Drive was rolled back below my revision | | Upload (this computer holds the newer data) |
+| Another computer pushed while this one was uploading | | The upload is abandoned and the half-uploaded copy removed; nothing is overwritten |
 
-Checks that protect the data: the downloaded snapshot's SHA-256 must match the index; each signed paper is checked by its hash and downloaded before anything is replaced; a safety snapshot of the current data is made before a pull; a different Google account starts from scratch.
+An upload of an empty database is additionally refused inside the engine itself (the last line of defence), so no future code path can send empty data over a copy.
+
+### Combine
+
+*Combine both* restores the Google Drive copy and then **adds** what exists only on this computer, then uploads the result:
+
+- members are matched by National ID (code + name when there is none), payments by member + month, expenses by date + title + amount + payee, investments by name + date + amount, investment returns by investment + type + amount + date;
+- where the same record differs, the **Google Drive version wins** (counted as "kept");
+- items dated on or before a settlement in the Drive copy are skipped, and master-data items that are missing are added;
+- loans, loan drafts and settlements are **not** combined; they are counted in the result and stay in the safety copy named *PreMerge*;
+- if nothing on this computer was new, it is a plain restore.
+
+Wiping the business data (Settings → reset, or loading demo data) starts a **new history** on this computer, so data entered afterwards is combined with the Drive copy instead of replacing it.
+
+### Progress
+
+While a sync, backup or restore runs, the screen shows a **progress panel**: a title that says what is happening, a percentage bar, the steps (for example *Check, Download, Verify, Restore*) with the current one marked, and one line of detail. A download shows real figures ("7 KB of 40 KB"); stages whose length cannot be measured use a moving bar instead of a made-up percentage. If Google cannot be reached, the panel says so and counts down to the next try (10 s). The same panel is used for the first upload after signing in, for Backup files, and for restores.
+
+Checks that protect the data: the downloaded snapshot's SHA-256 must match the index; each signed paper is checked by its hash and downloaded before anything is replaced; a safety snapshot of the current data is made before a restore; a different Google account starts from scratch.
 
 ## 6. Automatic backup
 
@@ -129,7 +150,9 @@ Checks that protect the data: the downloaded snapshot's SHA-256 must match the i
 
 ## 13. Verification status
 
-Covered by `npm run test:gsync` (about 90 checks against a fake Google server): first upload, pull on a fresh computer, push after changes, conflicts (nothing overwritten, safety copy made), a different account, the sync PIN, damaged downloads, a download that fails halfway, signed papers, retention of exactly 10, retry after failures (success on a later try, giving up after the last retry, no retry for a full Drive, half-uploaded copy removed), retry of Drive backups, and the premium rule.
+Covered by `npm run test:gsync` (124 checks against a fake Google server): first upload, pull on a fresh computer, push after changes, conflicts (nothing overwritten, safety copy made), a different account, the sync PIN, damaged downloads, a download that fails halfway, signed papers, retention of exactly 10, retry after failures (success on a later try, giving up after the last retry, no retry for a full Drive, half-uploaded copy removed), retry of Drive backups, the premium rule, **an empty computer never overwriting Drive**, recovery from an earlier copy when the newest is empty, **combine**, and the live progress events.
+
+Run against the **real app** and a fake Google server (`scripts/capture-google.js`, isolated profile): sign-in, first upload with live progress, backup files, a computer emptied then restored with a real download percentage (30 of 30 members came back, nothing empty uploaded), a new history combined with the Drive copy (30 members + 1 new = 31), in light, dark and Bangla.
 
 Run against the **real app** (isolated profile): the Google credentials are built in, the sign-in link carries the Desktop client ID, `drive.appdata` only and PKCE, Google's own server accepts the link and shows its sign-in page, and a cancelled sign-in comes back cleanly. A premium-switch test with an Admin and a Manager passes.
 

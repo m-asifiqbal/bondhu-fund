@@ -357,7 +357,7 @@ export const CollectionsView: React.FC = () => {
           </div>
 
           {/* Filters */}
-          <div className="tbl-filter p-3 bg-slate-50 dark:bg-[#121f26] rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 text-xs">
+          <div className="tbl-filter p-3 bg-slate-50 dark:bg-night-121f26 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 text-xs">
             <div className="relative filter-search">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               <input
@@ -424,10 +424,10 @@ export const CollectionsView: React.FC = () => {
             <>
               <div className="overflow-x-auto w-full">
                 <table className="w-full min-w-[900px] text-left text-xs text-slate-800 dark:text-slate-200">
-                  <thead className="bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                  <thead className="bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                     <tr>
-<th className="py-3 px-3 text-center sticky left-0 z-20 bg-slate-50 dark:bg-[#111e24]" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{t('common.no', 'No.')}</th>
-                      <th className="py-3 px-3 sticky z-20 bg-slate-50 dark:bg-[#111e24] sticky-col-edge" style={{ left: '3.25rem', minWidth: '13rem' }}>{t('common.member', 'Member')}</th>
+<th className="py-3 px-3 text-center sticky left-0 z-20 bg-slate-50 dark:bg-night-111e24" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{t('common.no', 'No.')}</th>
+                      <th className="py-3 px-3 sticky z-20 bg-slate-50 dark:bg-night-111e24 sticky-col-edge" style={{ left: '3.25rem', minWidth: '13rem' }}>{t('common.member', 'Member')}</th>
                       <th className="py-3 px-3">{t('members.col_dueDate', 'Due date')}</th>
                       <th className="py-3 px-3">{t('members.col_paidOn', 'Paid on')}</th>
                       <th className="py-3 px-3 text-right">{t('members.col_contribution', 'Contribution')}</th>
@@ -453,9 +453,9 @@ export const CollectionsView: React.FC = () => {
                       displayedRecords.map((r, __i) => {
                         const paid = isPaid(r);
                         return (
-                          <tr key={r.id} className="group hover:bg-[#f0f7f3] dark:hover:bg-[#1a2b34] transition-colors">
-<td className="py-3 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums sticky left-0 z-10 bg-white dark:bg-[#142026] group-hover:bg-[#f0f7f3] dark:group-hover:bg-[#1a2b34]" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{serial((safePage - 1) * limit + __i + 1)}</td>
-                            <td className="py-3 px-3 font-bold text-slate-900 dark:text-white sticky z-10 sticky-col-edge bg-white dark:bg-[#142026] group-hover:bg-[#f0f7f3] dark:group-hover:bg-[#1a2b34]" style={{ left: '3.25rem', minWidth: '13rem' }}>
+                          <tr key={r.id} className="group hover:bg-accent-50 dark:hover:bg-night-1a2b34 transition-colors">
+<td className="py-3 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums sticky left-0 z-10 bg-white dark:bg-night-142026 group-hover:bg-accent-50 dark:group-hover:bg-night-1a2b34" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{serial((safePage - 1) * limit + __i + 1)}</td>
+                            <td className="py-3 px-3 font-bold text-slate-900 dark:text-white sticky z-10 sticky-col-edge bg-white dark:bg-night-142026 group-hover:bg-accent-50 dark:group-hover:bg-night-1a2b34" style={{ left: '3.25rem', minWidth: '13rem' }}>
                               <span className="block" title={bnName(r.member_name) !== memberName(r) ? r.member_name : undefined}>{memberName(r)}</span>
                               {r.member_code && (
                                 <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-normal">{r.member_code}</span>
@@ -566,7 +566,7 @@ export const CollectionsView: React.FC = () => {
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('members.col_progress', 'Collection progress')}</h3>
               <div className="flex items-baseline gap-2 mt-1.5">
-                <span className="text-4xl font-black tracking-tight text-[#0f4a3c] dark:text-emerald-400 tabular-nums">{n(stats.percentage)}%</span>
+                <span className="text-4xl font-black tracking-tight text-accent-800 dark:text-accent-400 tabular-nums">{n(stats.percentage)}%</span>
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t('members.col_ofExpected', 'of expected')}</span>
               </div>
             </div>
@@ -576,11 +576,11 @@ export const CollectionsView: React.FC = () => {
           </div>
           <div className="flex w-full h-3 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 mt-4 gap-0.5" role="img"
             aria-label={`${n(stats.percentage)}% ${t('members.col_ofExpected', 'of expected')}`}>
-            {segments.map(s => s.w > 0 && <div key={s.key} className={`${s.bar} h-full`} style={{ width: `${s.w}%` }} />)}
+            {segments.map(s => s.w > 0 && <div key={s.key} className={`${s.bar} h-full transition-[width] duration-700 ease-out`} style={{ width: `${s.w}%` }} />)}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
             {segments.map(s => (
-              <div key={s.key} className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-slate-50/70 dark:bg-[#121f26] px-3.5 py-3 min-w-0">
+              <div key={s.key} className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-slate-50/70 dark:bg-night-121f26 px-3.5 py-3 min-w-0">
                 <div className="flex items-center gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                   <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${s.bar}`} />
                   <span className="truncate">{s.label}</span>
@@ -592,9 +592,9 @@ export const CollectionsView: React.FC = () => {
           </div>
         </section>
 
-        <section className="card-base p-5 lg:p-6 min-w-0 flex flex-col bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/40 dark:to-[#142026] border-emerald-200/80 dark:border-emerald-800/60" aria-label={t('members.col_lateRule', 'Late payment rule')}>
+        <section className="card-base p-5 lg:p-6 min-w-0 flex flex-col bg-gradient-to-br from-accent-50 to-white dark:from-accent-950/40 dark:to-night-142026 border-accent-200/80 dark:border-accent-800/60" aria-label={t('members.col_lateRule', 'Late payment rule')}>
           <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#0f4a3c] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-11 h-11 rounded-2xl bg-accent-800 text-white flex items-center justify-center shrink-0 shadow-sm">
               <Info size={20} />
             </div>
             <div className="min-w-0">
@@ -613,11 +613,11 @@ export const CollectionsView: React.FC = () => {
           </div>
           {settings && (
             <div className="grid grid-cols-2 gap-3 mt-5">
-              <div className="rounded-xl bg-white/80 dark:bg-[#121f26] border border-emerald-200/80 dark:border-emerald-800/50 px-3.5 py-3">
+              <div className="rounded-xl bg-white/80 dark:bg-night-121f26 border border-emerald-200/80 dark:border-emerald-800/50 px-3.5 py-3">
                 <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{t('members.col_dueDate', 'Due date')}</div>
                 <div className="mt-1 text-base font-black text-slate-900 dark:text-white tabular-nums">{n(settings.monthly_due_day)} <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('members.col_everyMonth', 'each month')}</span></div>
               </div>
-              <div className="rounded-xl bg-white/80 dark:bg-[#121f26] border border-emerald-200/80 dark:border-emerald-800/50 px-3.5 py-3">
+              <div className="rounded-xl bg-white/80 dark:bg-night-121f26 border border-emerald-200/80 dark:border-emerald-800/50 px-3.5 py-3">
                 <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{t('members.late_fee', 'Late fee')}</div>
                 <div className="mt-1 text-base font-black text-slate-900 dark:text-white tabular-nums">{settings.late_fee_amount > 0 ? formatCurrency(settings.late_fee_amount) : '—'}</div>
               </div>
@@ -687,7 +687,7 @@ export const CollectionsView: React.FC = () => {
       >
         {selectedRecord && (
           <div className="text-xs">
-            <div className="p-4 bg-slate-50 dark:bg-[#121f26] rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800">
+            <div className="p-4 bg-slate-50 dark:bg-night-121f26 rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800">
               {[
                 [t('common.member', 'Member'), memberName(selectedRecord)],
                 [t('members.col_memberCode', 'Member code'), selectedRecord.member_code],
@@ -707,7 +707,7 @@ export const CollectionsView: React.FC = () => {
               ))}
               <div className="pt-2 flex justify-between items-center">
                 <span className="text-slate-700 dark:text-slate-300 font-bold">{t('members.col_total', 'Total')}</span>
-                <span className="text-base font-extrabold text-[#0f4a3c] dark:text-emerald-400">
+                <span className="text-base font-extrabold text-accent-800 dark:text-accent-400">
                   {formatCurrency(selectedRecord.total_amount || selectedRecord.contribution_amount + (selectedRecord.late_fee || 0))}
                 </span>
               </div>

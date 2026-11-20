@@ -103,7 +103,7 @@ export const LoanRepaymentModal: React.FC<Props> = ({ loan, kind, onClose, onDon
     </div>
   );
   const quick = (label: string, value: number) => value > 0 ? (
-    <button type="button" onClick={() => setAmount(String(value))} className="px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#1a2b34]">
+    <button type="button" onClick={() => setAmount(String(value))} className="px-2.5 py-1 rounded-full border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-night-1a2b34">
       {label} · {formatCurrency(value)}
     </button>
   ) : null;
@@ -127,7 +127,7 @@ export const LoanRepaymentModal: React.FC<Props> = ({ loan, kind, onClose, onDon
       }
     >
       <form id="loan-repay-form" onSubmit={submit} className="space-y-4 text-xs">
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 dark:bg-[#121f26] border border-slate-200 dark:border-slate-800 p-3">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 dark:bg-night-121f26 border border-slate-200 dark:border-slate-800 p-3">
           <div><div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{t('loan.outstanding', 'Principal owed')}</div><div className="font-black tabular-nums text-sm mt-0.5">{formatCurrency(loan.outstanding_principal)}</div></div>
           <div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{t('loan.next_due', 'Next installment')}</div>
@@ -164,7 +164,7 @@ export const LoanRepaymentModal: React.FC<Props> = ({ loan, kind, onClose, onDon
         )}
 
         {/* the split */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] px-4 py-2 divide-y divide-slate-100 dark:divide-slate-800/80">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 px-4 py-2 divide-y divide-slate-100 dark:divide-slate-800/80">
           {line(t('loan.toward_principal', 'Goes to principal'), formatCurrency(principal))}
           {line(t('loan.toward_interest', 'Goes to interest'), formatCurrency(intr))}
           <div className="flex items-center justify-between gap-3 py-1.5">

@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   googleCall: (method: string, args: unknown[]) => ipcRenderer.invoke('google:call', method, args),
   licenseCall: (method: string, args: unknown[]) => ipcRenderer.invoke('license:call', method, args),
   onLicenseChanged: (cb: () => void) => { const h = () => cb(); ipcRenderer.on('license:changed', h); return () => { ipcRenderer.removeListener('license:changed', h); }; },
+  /** live progress of a Google sync, backup or restore */
+  onGoogleProgress: (cb: (p: unknown) => void) => { const h = (_e: unknown, p: unknown) => cb(p); ipcRenderer.on('google:progress', h); return () => { ipcRenderer.removeListener('google:progress', h); }; },
   exportConsentPaper: (v: unknown) => ipcRenderer.invoke('export:consent', v),
   uploadLoanConsent: (kind: string, id: number) => ipcRenderer.invoke('loan:upload-consent', kind, id),
   openLoanConsent: (kind: string, id: number) => ipcRenderer.invoke('loan:open-consent', kind, id),

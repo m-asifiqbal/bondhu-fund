@@ -496,7 +496,7 @@ export const EntryCenterView: React.FC = () => {
             </div>
 
             <div className="space-y-4 min-w-0">
-              <div className="bg-slate-50 dark:bg-[#121f26] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 text-xs shadow-sm">
+              <div className="bg-slate-50 dark:bg-night-121f26 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 text-xs shadow-sm">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('members.entry_summary', 'Entry summary')}</h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-4">{t('members.entry_summary_hint', 'Review the details before saving.')}</p>
 

@@ -185,7 +185,7 @@ export const LicenseControlView: React.FC = () => {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-[#111e24] text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <thead className="bg-slate-50 dark:bg-night-111e24 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <tr>
                       <th className="py-2.5 px-4 font-bold">{t('license.c_customer', 'Customer')}</th>
                       <th className="py-2.5 px-4 font-bold">{t('license.c_status', 'Status')}</th>
@@ -366,7 +366,7 @@ const NewDialog: React.FC<{ t: T; busy: boolean; err: React.ReactNode; onClose: 
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1">{t('license.quick', 'Quick pick')}</span>
             {([['7', 0, 7], ['15', 0, 15], ['1m', 1, 0], ['3m', 3, 0], ['6m', 6, 0], ['12m', 12, 0]] as [string, number, number][]).map(([label, m, d]) => (
-              <button key={label} type="button" onClick={() => setV(x => ({ ...x, months: String(m), days: String(d) }))} className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors ${Number(v.months) === m && Number(v.days) === d ? 'bg-[#0f4a3c] text-white border-[#0f4a3c]' : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-500'}`}>{d ? t('license.q_days', '{n} days').replace('{n}', String(d)) : t('license.q_months', '{n} mo').replace('{n}', String(m))}</button>))}
+              <button key={label} type="button" onClick={() => setV(x => ({ ...x, months: String(m), days: String(d) }))} className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors ${Number(v.months) === m && Number(v.days) === d ? 'bg-accent-800 text-white border-accent-800' : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-accent-500'}`}>{d ? t('license.q_days', '{n} days').replace('{n}', String(d)) : t('license.q_months', '{n} mo').replace('{n}', String(m))}</button>))}
           </div>
           <div className="grid grid-cols-4 gap-4">
             <Field label={t('license.f_months_n', 'Months')}><input className="form-input" inputMode="numeric" value={v.months} onChange={e => setV(x => ({ ...x, months: digits(e.target.value) }))} /></Field>
@@ -408,7 +408,7 @@ const PayDialog: React.FC<{ t: T; row: LicenseRecord; busy: boolean; err: React.
         </div>
         <Field label={t('license.f_date', 'Received on')}><input type="date" className="form-input" value={paidOn} onChange={e => setPaidOn(e.target.value)} /></Field>
         <Field label={t('license.f_note', 'Note (optional)')}><input className="form-input" value={note} onChange={e => setNote(e.target.value)} /></Field>
-        <div className="rounded-xl bg-slate-50 dark:bg-[#121f26] border border-slate-200 dark:border-slate-800 p-3 leading-relaxed">
+        <div className="rounded-xl bg-slate-50 dark:bg-night-121f26 border border-slate-200 dark:border-slate-800 p-3 leading-relaxed">
           {t('license.runs_until', 'Licence will run until')}: <b>{to ? formatDate(to) : t('license.no_expiry', 'No expiry')}</b>
           {row.paid_until && Date.parse(row.paid_until) < Date.now() && <div className="text-[10px] text-amber-700 dark:text-amber-400 mt-1">{t('license.lapsed_note', 'The licence had already ended, so the period counts from today.')}</div>}
           {Number(amount) > 0 && <div className="text-[10px] text-slate-500 mt-1">{formatCurrency(Number(amount))}</div>}
@@ -461,7 +461,7 @@ const HistoryDialog: React.FC<{ t: T; row: LicenseRecord; onClose: () => void; f
       footer={<div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-700 dark:text-slate-200">{t('license.total', 'Total received')}: {formatCurrency(total)}</span><button type="button" onClick={onClose} className="btn btn-cancel">{t('common.close', 'Close')}</button></div>}>
       {err ? <p className="text-xs text-rose-600">{err}</p> : !list ? <p className="text-xs text-slate-400">{t('common.loading', 'Loading…')}</p> : list.length === 0 ? <p className="text-xs text-slate-400">{t('license.no_payments', 'No payments recorded yet.')}</p> : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"><table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-[#111e24] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="py-2 px-3 font-bold">{t('common.date', 'Date')}</th><th className="py-2 px-3 font-bold">{t('license.f_paid_for', 'Paid for')}</th><th className="py-2 px-3 font-bold">{t('license.period', 'Period')}</th><th className="py-2 px-3 font-bold text-right">{t('license.f_amount', 'Amount received')}</th></tr></thead>
+          <thead className="bg-slate-50 dark:bg-night-111e24 text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="py-2 px-3 font-bold">{t('common.date', 'Date')}</th><th className="py-2 px-3 font-bold">{t('license.f_paid_for', 'Paid for')}</th><th className="py-2 px-3 font-bold">{t('license.period', 'Period')}</th><th className="py-2 px-3 font-bold text-right">{t('license.f_amount', 'Amount received')}</th></tr></thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">{list.map(p => (
             <tr key={p.id}><td className="py-2 px-3 whitespace-nowrap">{formatDate(p.paid_on)}{p.note ? <div className="text-[10px] text-slate-500">{p.note}</div> : null}</td><td className="py-2 px-3 whitespace-nowrap">{[p.months ? t('license.n_months', '{n} month(s)').replace('{n}', n(p.months)) : '', p.days ? t('license.n_days', '{n} day(s)').replace('{n}', n(p.days)) : ''].filter(Boolean).join(' + ') || '—'}</td>
               <td className="py-2 px-3 whitespace-nowrap text-slate-500">{p.period_to ? `→ ${formatDate(p.period_to)}` : '—'}</td><td className="py-2 px-3 text-right tabular-nums font-bold">{formatCurrency(Number(p.amount))}</td></tr>))}</tbody>
@@ -488,7 +488,7 @@ const DevicesDialog: React.FC<{ t: T; row: LicenseRecord; busy: boolean; err: Re
           <h4 className="font-black text-slate-900 dark:text-white text-sm mb-2">{t('license.h_computers', 'Computers')} <span className="font-semibold text-slate-500">{n(devices.length)} / {n(row.max_devices)}</span>{sub(devices.length >= row.max_devices, t('license.full', 'full'))}</h4>
           {devices.length === 0 ? <p className="text-slate-400">{t('license.no_devices', 'No computer has used this PIN yet.')}</p> : (
             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"><table className="w-full text-left">
-              <thead className="bg-slate-50 dark:bg-[#111e24] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="py-2 px-3 font-bold">{t('license.d_computer', 'Computer')}</th><th className="py-2 px-3 font-bold">{t('license.d_last_user', 'Last user')}</th><th className="py-2 px-3 font-bold">{t('license.c_seen', 'Last seen')}</th><th className="py-2 px-3" /></tr></thead>
+              <thead className="bg-slate-50 dark:bg-night-111e24 text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="py-2 px-3 font-bold">{t('license.d_computer', 'Computer')}</th><th className="py-2 px-3 font-bold">{t('license.d_last_user', 'Last user')}</th><th className="py-2 px-3 font-bold">{t('license.c_seen', 'Last seen')}</th><th className="py-2 px-3" /></tr></thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">{devices.map(d => { const sn = seen(d.last_seen); return (
                 <tr key={d.id}><td className="py-2 px-3"><div className="font-bold text-slate-900 dark:text-white">{d.device_name || '—'}</div><div className="text-[10px] text-slate-500">v{d.app_version || '?'} · {t('license.since', 'since')} {formatDate(d.first_seen)}</div></td>
                   <td className="py-2 px-3">{d.last_user || '—'}</td>
@@ -515,7 +515,7 @@ const DevicesDialog: React.FC<{ t: T; row: LicenseRecord; busy: boolean; err: Re
           )}
           {users.length === 0 ? <p className="text-slate-400">{row.restrict_users ? t('license.no_users_list', 'The list is empty. Add the usernames that may sign in.') : t('license.no_users', 'No user has signed in under this licence yet.')}</p> : (
             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"><table className="w-full text-left">
-              <thead className="bg-slate-50 dark:bg-[#111e24] text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="py-2 px-3 font-bold">{t('license.d_user', 'Username')}</th><th className="py-2 px-3 font-bold">{t('license.c_seen', 'Last seen')}</th><th className="py-2 px-3" /></tr></thead>
+              <thead className="bg-slate-50 dark:bg-night-111e24 text-[10px] uppercase tracking-wider text-slate-500"><tr><th className="py-2 px-3 font-bold">{t('license.d_user', 'Username')}</th><th className="py-2 px-3 font-bold">{t('license.c_seen', 'Last seen')}</th><th className="py-2 px-3" /></tr></thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">{users.map(u => (
                 <tr key={u.id}><td className="py-2 px-3"><div className="font-bold text-slate-900 dark:text-white">{u.username}</div>{u.note && <div className="text-[10px] text-slate-500">{u.note}</div>}</td><td className="py-2 px-3 whitespace-nowrap">{u.last_seen ? seen(u.last_seen).text : <span className="text-slate-400">{t('license.not_signed_in', 'Not signed in yet')}</span>}</td>
                   <td className="py-2 px-3 text-right"><button type="button" disabled={busy} className="btn btn-danger-outline btn-sm" onClick={() => setAsk({ kind: 'user', id: u.id, label: u.username })}><Trash2 size={12} />{t('license.remove', 'Remove')}</button></td></tr>))}</tbody>

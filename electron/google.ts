@@ -181,7 +181,8 @@ export interface DriveApi {
   list(nameQuery?: { name?: string; prefix?: string }): Promise<DriveFile[]>;
   create(name: string, bytes: Buffer, props?: Record<string, string>): Promise<DriveFile>;
   update(id: string, bytes: Buffer, props?: Record<string, string>): Promise<DriveFile>;
-  download(id: string): Promise<Buffer>;
+  /** onProgress is told how many bytes have arrived (and the total, when Google says it) so the screen can show a real progress bar */
+  download(id: string, onProgress?: (loaded: number, total: number) => void): Promise<Buffer>;
   remove(id: string): Promise<void>;
 }
 
@@ -241,9 +242,13 @@ export class GoogleDrive implements DriveApi {
     return this.toFile(await res.json());
   }
 
-  async download(id: string): Promise<Buffer> {
+  async download(id: string, onProgress?: (loaded: number, total: number) => void): Promise<Buffer> {
     const res = await this.call(`${this.ep.drive}/files/${encodeURIComponent(id)}?alt=media`);
-    return Buffer.from(await res.arrayBuffer());
+    const total = Number(res.headers.get('content-length')) || 0;
+    if (!onProgress || !res.body || typeof (res.body as any).getReader !== 'function') return Buffer.from(await res.arrayBuffer());
+    const reader = (res.body as any).getReader(); const chunks: Buffer[] = []; let loaded = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(Buffer.from(value)); loaded += value.length; onProgress(loaded, total); }
+    return Buffer.concat(chunks);
   }
 
   async remove(id: string): Promise<void> {

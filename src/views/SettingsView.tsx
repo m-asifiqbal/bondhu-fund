@@ -21,6 +21,7 @@ import { saveAppSettings } from '../services/db';
 import { imageFileToDataUrl } from '../utils/image';
 import { MONTH_NAMES, BN_MONTHS } from '../utils/date';
 import { SearchableSelect } from '../components/common/SearchableSelect';
+import { AppearanceCard } from '../components/settings/AppearanceCard';
 
 interface FormState {
   organization_name: string;
@@ -184,7 +185,7 @@ export const SettingsView: React.FC = () => {
         <form onSubmit={handleSave} noValidate className="space-y-6 text-xs">
           <fieldset disabled={!loaded || saving} className="space-y-6">
             <div>
-              {sectionTitle(<Building size={16} className="text-brand dark:text-emerald-400" />, t('admin.settings_branding', 'Organization branding'), t('admin.settings_branding_desc', 'Logo and name shown in the sidebar, top bar, receipts and reports.'))}
+              {sectionTitle(<Building size={16} className="text-brand dark:text-accent-400" />, t('admin.settings_branding', 'Organization branding'), t('admin.settings_branding_desc', 'Logo and name shown in the sidebar, top bar, receipts and reports.'))}
               <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
                 {/* Logo upload + previews */}
                 <div className="lg:col-span-2 space-y-3">
@@ -192,14 +193,14 @@ export const SettingsView: React.FC = () => {
                   <div className="grid grid-cols-2 gap-3">
                     {[
                       { key: 'light', label: t('admin.settings_preview_light', 'Light'), cls: 'bg-white border-slate-200 text-slate-900' },
-                      { key: 'dark', label: t('admin.settings_preview_dark', 'Dark'), cls: 'bg-[#101b21] border-[#22353f] text-white' },
+                      { key: 'dark', label: t('admin.settings_preview_dark', 'Dark'), cls: 'bg-night-101b21 border-night-22353f text-white' },
                     ].map(tile => (
                       <div key={tile.key} className={`rounded-2xl border p-3 flex flex-col items-center gap-2 ${tile.cls}`}>
                         <div className="w-16 h-16 flex items-center justify-center">
                           {form.org_logo ? (
                             <img src={form.org_logo} alt={t('admin.settings_logo', 'Logo')} className="max-w-full max-h-full object-contain" draggable={false} />
                           ) : (
-                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-black text-sm ${tile.key === 'dark' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'}`}>{initials}</div>
+                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-black text-sm ${tile.key === 'dark' ? 'bg-accent-600 text-white' : 'bg-slate-900 text-white'}`}>{initials}</div>
                           )}
                         </div>
                         <span className="text-[11px] font-bold text-center leading-tight line-clamp-2 break-words w-full">{previewName}</span>
@@ -252,7 +253,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
-              {sectionTitle(<Coins size={16} className="text-brand dark:text-emerald-400" />, t('admin.settings_currency_section', 'Currency'), t('admin.settings_currency_desc', 'Symbol used on receipts and exported reports.'))}
+              {sectionTitle(<Coins size={16} className="text-brand dark:text-accent-400" />, t('admin.settings_currency_section', 'Currency'), t('admin.settings_currency_desc', 'Symbol used on receipts and exported reports.'))}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="form-label">{t('admin.settings_currency', 'Currency symbol')}</label>
@@ -263,7 +264,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
-              {sectionTitle(<Coins size={16} className="text-brand dark:text-emerald-400" />, t('admin.settings_dues_rules', 'Dues & fiscal year'), t('admin.settings_dues_desc', 'Defaults for new members and the late-fee rule.'))}
+              {sectionTitle(<Coins size={16} className="text-brand dark:text-accent-400" />, t('admin.settings_dues_rules', 'Dues & fiscal year'), t('admin.settings_dues_desc', 'Defaults for new members and the late-fee rule.'))}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="form-label">{t('admin.settings_default_due', 'Default monthly due')}</label>
@@ -299,7 +300,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
-              {sectionTitle(<HardDriveDownload size={16} className="text-brand dark:text-emerald-400" />, t('admin.settings_auto_backup', 'Automatic backups'), t('admin.settings_auto_backup_desc', 'A snapshot is saved once a day in the local backups folder.'))}
+              {sectionTitle(<HardDriveDownload size={16} className="text-brand dark:text-accent-400" />, t('admin.settings_auto_backup', 'Automatic backups'), t('admin.settings_auto_backup_desc', 'A snapshot is saved once a day in the local backups folder.'))}
               {/* two equal cells, label on top, one 44px control each — side by side from tablet width up */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-4 items-start">
                 <div>
@@ -309,11 +310,11 @@ export const SettingsView: React.FC = () => {
                     role="switch"
                     aria-checked={form.auto_backup_enabled} aria-label={t('admin.settings_auto_backup', 'Automatic daily backup')}
                     onClick={() => set('auto_backup_enabled', !form.auto_backup_enabled)}
-                    className="w-full h-11 flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-[#a9b7c3] dark:border-[#3a5463] bg-white dark:bg-[#101b21] px-3.5 text-left font-semibold text-slate-800 dark:text-slate-200 hover:border-[#7f93a3] transition-colors"
+                    className="w-full h-11 flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-[#a9b7c3] dark:border-night-3a5463 bg-white dark:bg-night-101b21 px-3.5 text-left font-semibold text-slate-800 dark:text-slate-200 hover:border-[#7f93a3] transition-colors"
                   >
                     <span>{form.auto_backup_enabled ? t('common.on', 'On') : t('common.off', 'Off')}</span>
-                    <span className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${form.auto_backup_enabled ? 'bg-brand dark:bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                      <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${form.auto_backup_enabled ? 'translate-x-4' : ''}`} />
+                    <span className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${form.auto_backup_enabled ? 'bg-brand dark:bg-accent-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
+                      <span className={`bf-knob absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${form.auto_backup_enabled ? 'translate-x-4' : ''}`} />
                     </span>
                   </button>
                 </div>
@@ -339,43 +340,17 @@ export const SettingsView: React.FC = () => {
         </form>
       </div>
 
-      {/* Appearance */}
-      <div className="card-base p-6 text-xs">
-        {sectionTitle(<Palette size={16} className="text-brand dark:text-emerald-400" />, t('admin.settings_appearance', 'Appearance'), t('admin.settings_appearance_desc', 'Stored on this computer only.'))}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <button
-            type="button"
-            onClick={toggleDarkMode}
-            className="btn btn-outline !h-12 !justify-between !px-4 w-full"
-          >
-            <span className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
-              {isDarkMode ? <Moon size={15} /> : <Sun size={15} />}
-              {t('admin.settings_theme', 'Theme')}
-            </span>
-            <span className="font-bold text-brand dark:text-emerald-400">{isDarkMode ? t('admin.settings_dark', 'Dark') : t('admin.settings_light', 'Light')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            className="btn btn-outline !h-12 !justify-between !px-4 w-full"
-          >
-            <span className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
-              <Globe size={15} />
-              {t('admin.settings_language', 'Language')}
-            </span>
-            <span className="font-bold text-brand dark:text-emerald-400">{language === 'bn' ? 'বাংলা' : 'English'}</span>
-          </button>
-        </div>
-      </div>
+      {/* Appearance: day / night, colour themes, language */}
+      <AppearanceCard />
 
       {/* Links */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
           onClick={() => setActiveTab('backup')}
-          className="card-base p-5 hover:border-brand dark:hover:border-emerald-500 cursor-pointer transition-all flex items-center justify-between group"
+          className="card-base p-5 hover:border-brand dark:hover:border-accent-500 cursor-pointer transition-all flex items-center justify-between group"
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-light dark:bg-emerald-950 text-brand dark:text-emerald-400 flex items-center justify-center border border-emerald-200 dark:border-emerald-800">
+            <div className="w-10 h-10 rounded-xl bg-brand-light dark:bg-accent-950 text-brand dark:text-accent-400 flex items-center justify-center border border-accent-200 dark:border-accent-800">
               <Database size={20} />
             </div>
             <div>

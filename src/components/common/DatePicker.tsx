@@ -112,8 +112,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`w-full flex items-center gap-2.5 px-3.5 ${h} text-left bg-white dark:bg-[#101b21] border-[1.5px] rounded-xl font-semibold shadow-sm transition-[border-color,box-shadow] duration-150 tabular-nums
-          ${open ? 'border-[#0f6b50] dark:border-emerald-500 ring-[3px] ring-[#0f6b50]/15 dark:ring-emerald-500/20' : 'border-[#a9b7c3] dark:border-[#3a5463] hover:border-[#7f93a3] dark:hover:border-[#52717f]'}
+        className={`w-full flex items-center gap-2.5 px-3.5 ${h} text-left bg-white dark:bg-night-101b21 border-[1.5px] rounded-xl font-semibold shadow-sm transition-[border-color,box-shadow] duration-150 tabular-nums
+          ${open ? 'border-accent-600 dark:border-accent-500 ring-[3px] ring-accent-600/15 dark:ring-accent-500/20' : 'border-[#a9b7c3] dark:border-night-3a5463 hover:border-[#7f93a3] dark:hover:border-[#52717f]'}
           ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} text-slate-900 dark:text-slate-100`}
       >
         <CalendarDays size={15} className="shrink-0 text-slate-400" />
@@ -133,7 +133,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         <div
           ref={popRef}
           role="dialog"
-          className="fixed z-[1000] w-[300px] p-3 rounded-2xl border border-slate-200 dark:border-[#283d47] bg-white dark:bg-[#132027] shadow-[0_12px_40px_rgba(15,23,42,0.16)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)] animate-pop select-none"
+          className="fixed z-[1000] w-[300px] p-3 rounded-2xl border border-slate-200 dark:border-night-283d47 bg-white dark:bg-night-132027 shadow-[0_12px_40px_rgba(15,23,42,0.16)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)] animate-pop select-none"
           style={{ left: pos.left, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
         >
           <div className="flex items-center justify-between mb-2">
@@ -160,7 +160,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                   return (
                     <button key={i} type="button" disabled={!!dis} onClick={() => pick(v)}
                       className={`h-9 rounded-lg text-[13px] tabular-nums font-semibold transition-colors
-                        ${isSel ? 'bg-brand text-white dark:bg-emerald-600' : isToday ? 'ring-1 ring-brand/50 dark:ring-emerald-500/60 text-brand dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}
+                        ${isSel ? 'bg-brand text-white dark:bg-accent-600' : isToday ? 'ring-1 ring-brand/50 dark:ring-accent-500/60 text-brand dark:text-accent-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}
                         ${dis ? 'opacity-30 cursor-not-allowed' : ''}`}>
                       {dig(d)}
                     </button>
@@ -173,7 +173,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             <div className="grid grid-cols-3 gap-1.5">
               {months.map((mn, i) => (
                 <button key={mn} type="button" onClick={() => { setView(v => ({ ...v, m: i })); setMode('days'); }}
-                  className={`py-2.5 rounded-xl text-xs font-bold ${i === view.m ? 'bg-brand text-white dark:bg-emerald-600' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                  className={`py-2.5 rounded-xl text-xs font-bold ${i === view.m ? 'bg-brand text-white dark:bg-accent-600' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                   {bn ? mn : mn.slice(0, 3)}
                 </button>
               ))}
@@ -183,16 +183,16 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             <div className="grid grid-cols-3 gap-1.5">
               {Array.from({ length: 12 }, (_, i) => yearStart + i).map(y => (
                 <button key={y} type="button" onClick={() => { setView(v => ({ ...v, y })); setMode('months'); }}
-                  className={`py-2.5 rounded-xl text-xs font-bold tabular-nums ${y === view.y ? 'bg-brand text-white dark:bg-emerald-600' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                  className={`py-2.5 rounded-xl text-xs font-bold tabular-nums ${y === view.y ? 'bg-brand text-white dark:bg-accent-600' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
                   {dig(y)}
                 </button>
               ))}
             </div>
           )}
 
-          <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-[#22353f]">
+          <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100 dark:border-night-22353f">
             <button type="button" disabled={!!out(today)} onClick={() => pick(today)}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold text-brand dark:text-emerald-400 hover:bg-brand-light dark:hover:bg-emerald-950/40 disabled:opacity-40">
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-brand dark:text-accent-400 hover:bg-brand-light dark:hover:bg-accent-950/40 disabled:opacity-40">
               {t('common.today', bn ? 'আজ' : 'Today')}
             </button>
             {clearable && sel && (

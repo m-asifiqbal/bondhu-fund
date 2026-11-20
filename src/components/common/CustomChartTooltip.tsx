@@ -19,7 +19,7 @@ export const CustomChartTooltip: React.FC<CustomChartTooltipProps> = ({
   const bn = language === 'bn';
   if (active && payload && payload.length) {
     return (
-      <div className="bg-slate-900/95 dark:bg-[#0c161c]/95 backdrop-blur-md border border-slate-700/80 dark:border-slate-600/80 p-3 rounded-xl shadow-2xl text-xs z-50 pointer-events-none min-w-[140px] animate-in fade-in duration-75">
+      <div className="bg-slate-900/95 dark:bg-night-0c161c/95 backdrop-blur-md border border-slate-700/80 dark:border-slate-600/80 p-3 rounded-xl shadow-2xl text-xs z-50 pointer-events-none min-w-[140px] animate-in fade-in duration-75">
         {label && (
           <div className="font-bold text-slate-300 dark:text-slate-300 text-[11px] pb-1.5 mb-1.5 border-b border-slate-800 dark:border-slate-700/60">
             {bn ? toBanglaDigits(label) : label}

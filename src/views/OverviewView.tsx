@@ -16,6 +16,7 @@ import { PrintSignatures } from '../components/common/PrintSignatures';
 import { formatMonth as fmtMonth, toMonthKey, todayISO } from '../utils/date';
 import { toBanglaDigits } from '../utils/i18n';
 import type { OverviewData } from '../types';
+import { CountText } from '../components/common/CountText';
 
 // --- small bilingual dictionary for this screen ------------------------------
 const L = {
@@ -353,13 +354,13 @@ export const OverviewView: React.FC = () => {
     return (
       <div className="p-6 lg:p-10 max-w-3xl mx-auto">
         <div className="card-base p-8 lg:p-10 text-center">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-light dark:bg-emerald-950/60 text-brand dark:text-emerald-400 flex items-center justify-center"><Sparkles size={26} /></div>
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-light dark:bg-accent-950/60 text-brand dark:text-accent-400 flex items-center justify-center"><Sparkles size={26} /></div>
           <h1 className="mt-5 text-2xl font-black text-slate-900 dark:text-white">{tr('emptyTitle')}</h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-lg mx-auto">{tr('emptyBody')}</p>
           <div className={`mt-7 grid grid-cols-1 gap-3 ${canUpload ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
             <button onClick={() => setActiveTab('members')} className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-brand text-white hover:bg-brand-hover font-bold text-sm"><UserPlus size={20} />{tr('addMember')}</button>
-            <button onClick={() => setActiveTab('backup')} className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-slate-300 dark:border-[#283e4a] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-sm"><DatabaseBackup size={20} />{tr('restore')}</button>
-            {canUpload && <button disabled={busy} onClick={() => setDemoOpen(true)} className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-slate-300 dark:border-[#283e4a] text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-sm disabled:opacity-50"><Sparkles size={20} />{tr('demo')}</button>}
+            <button onClick={() => setActiveTab('backup')} className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-slate-300 dark:border-night-283e4a text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-sm"><DatabaseBackup size={20} />{tr('restore')}</button>
+            {canUpload && <button disabled={busy} onClick={() => setDemoOpen(true)} className="flex flex-col items-center gap-2 p-4 rounded-2xl border border-slate-300 dark:border-night-283e4a text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-sm disabled:opacity-50"><Sparkles size={20} />{tr('demo')}</button>}
           </div>
         </div>
         <Modal open={demoOpen} onClose={() => setDemoOpen(false)} size="sm" tone="brand" locked={busy} icon={<Sparkles size={18} />} title={tr('demoTitle')}
@@ -390,7 +391,7 @@ export const OverviewView: React.FC = () => {
           <button onClick={exportPdf} className="btn btn-primary"><Printer size={14} />{tr('pdf')}</button>
         </div>
         </div>
-        <div className="mt-3 pt-3 border-t border-slate-200 dark:border-[#22353f] flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <div className="mt-3 pt-3 border-t border-slate-200 dark:border-night-22353f flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <TodayDates />
           <ClockCard />
         </div>
@@ -425,7 +426,7 @@ export const OverviewView: React.FC = () => {
                 · {tr('lateLast')} {money(k.prevMonthLateFees)}
               </div>
             </div>
-            <div className="min-w-0 border-l border-slate-200 dark:border-[#22353f] pl-4">
+            <div className="min-w-0 border-l border-slate-200 dark:border-night-22353f pl-4">
               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{tr('lateYear')} · {digits(data.month.slice(0, 4))} ({tr('lateToDate')})</div>
               <div className="text-xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums break-words leading-tight">{money(k.yearLateFees)}</div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{digits(k.yearLateCount)} {tr('latePayments')} · {tr('lateAll')} {money(k.lifetimeLateFees)}</div>
@@ -448,7 +449,7 @@ export const OverviewView: React.FC = () => {
               { l: `${tr('lateYear')} · ${digits(data.month.slice(0, 4))}`, v: k.yearReturnProfit - k.yearReturnLoss },
               { l: tr('lateAll'), v: k.lifetimeReturnProfit - k.lifetimeReturnLoss },
             ].map((x, i) => (
-              <div key={i} className={`min-w-0 ${i ? 'border-l border-slate-200 dark:border-[#22353f] pl-4' : ''}`}>
+              <div key={i} className={`min-w-0 ${i ? 'border-l border-slate-200 dark:border-night-22353f pl-4' : ''}`}>
                 <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400 truncate">{x.l}</div>
                 <div className={`text-xl font-black tracking-tight tabular-nums break-words leading-tight ${x.v > 0 ? 'text-emerald-600 dark:text-emerald-400' : x.v < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>{x.v > 0 ? '+' : x.v < 0 ? '−' : ''}{money(Math.abs(x.v))}</div>
               </div>
@@ -543,7 +544,7 @@ export const OverviewView: React.FC = () => {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead><tr className="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-[#22353f]">
+                  <thead><tr className="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-night-22353f">
                     <th className="text-center py-2 font-bold w-10">{language === 'bn' ? 'নং' : 'No.'}</th>
                     <th className="text-left py-2 font-bold">{language === 'bn' ? 'সদস্য' : 'Member'}</th>
                     <th className="text-right py-2 font-bold">{language === 'bn' ? 'বকেয়া মাস' : 'Unpaid months'}</th>
@@ -552,7 +553,7 @@ export const OverviewView: React.FC = () => {
                   </tr></thead>
                   <tbody>
                     {data.arrears.slice(0, 8).map((a, __i) => (
-                      <tr key={a.id} className="border-b border-slate-100 dark:border-[#1b2c34] last:border-0">
+                      <tr key={a.id} className="border-b border-slate-100 dark:border-night-1b2c34 last:border-0">
                         <td className="py-2 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums">{serial(__i + 1)}</td>
                         <td className="py-2">
                           <div className="flex items-center gap-2.5">
@@ -595,11 +596,11 @@ export const OverviewView: React.FC = () => {
         </section>
         <section className="card-base p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><Activity size={15} className="text-brand dark:text-emerald-400" />{tr('recent')}</h3>
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2"><Activity size={15} className="text-brand dark:text-accent-400" />{tr('recent')}</h3>
             <button onClick={() => setOpenRecordModal(true)} className="no-print btn btn-green-outline btn-sm"><Plus size={12} />{language === 'bn' ? 'পেমেন্ট' : 'Record payment'}</button>
           </div>
           {data.recent.length === 0 ? <p className="text-xs text-slate-500 py-6 text-center">{tr('noData')}</p> : (
-            <ul className="divide-y divide-slate-100 dark:divide-[#1b2c34]">
+            <ul className="divide-y divide-slate-100 dark:divide-night-1b2c34">
               {data.recent.map(r => (
                 <li key={`${r.kind}-${r.id}`} className="py-2.5 flex items-center gap-3">
                   <span className={`w-8 h-8 shrink-0 rounded-xl flex items-center justify-center ${(r.kind === 'collection' || r.kind === 'repayment' || (r.kind === 'return' && r.amount >= 0)) ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400' : r.kind === 'member' ? 'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-400' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400'}`}>
@@ -632,8 +633,8 @@ function pct(cur: number, prev: number): number | null {
 const Section: React.FC<{ icon: React.ReactNode; title: string; children: React.ReactNode }> = ({ icon, title, children }) => (
   <div className="space-y-3">
     <h2 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
-      <span className="text-brand dark:text-emerald-400">{icon}</span>{title}
-      <span className="flex-1 h-px bg-slate-200 dark:bg-[#22353f] ml-2" />
+      <span className="text-brand dark:text-accent-400">{icon}</span>{title}
+      <span className="flex-1 h-px bg-slate-200 dark:bg-night-22353f ml-2" />
     </h2>
     {children}
   </div>
@@ -649,9 +650,9 @@ const Kpi: React.FC<{
     <Tag onClick={onClick} className={`card-base accent-${accent} p-4 text-left flex flex-col gap-3 min-w-0 ${onClick ? 'hover:shadow-md hover:-translate-y-0.5 cursor-pointer' : ''} ${tone === 'warn' ? 'ring-1 ring-amber-300/60 dark:ring-amber-700/40' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">{label}</span>
-        <span className="w-7 h-7 shrink-0 rounded-lg bg-brand-light dark:bg-emerald-950/50 text-brand dark:text-emerald-400 flex items-center justify-center">{icon}</span>
+        <span className="w-7 h-7 shrink-0 rounded-lg bg-brand-light dark:bg-accent-950/50 text-brand dark:text-accent-400 flex items-center justify-center">{icon}</span>
       </div>
-      <div className="text-xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums break-words leading-tight">{value}</div>
+      <div className="text-xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums break-words leading-tight"><CountText text={value} id={label} /></div>
       {foot ?? (delta === null || delta === undefined ? <span className="text-[11px] text-slate-400">—</span> : (
         <span className={`flex items-center gap-1 text-[11px] font-bold ${delta === 0 ? 'text-slate-500' : good ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
           {delta === 0 ? <Minus size={12} /> : delta > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
@@ -666,7 +667,7 @@ const Kpi: React.FC<{
 const Progress: React.FC<{ value: number; label: string }> = ({ value, label }) => (
   <div>
     <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+      <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 ease-out" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
     </div>
     <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">{label}</div>
   </div>

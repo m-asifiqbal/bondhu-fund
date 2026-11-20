@@ -40,10 +40,11 @@ import { DatePicker } from '../components/common/DatePicker';
 import { Modal } from '../components/common/Modal';
 import { ReviewModal } from '../components/investments/ReviewModal';
 import { todayISO, daysBetween } from '../utils/date';
+import { accentHex } from '../theme/themes';
 
 const SectorChart = React.lazy(() => import('./InvestmentsSectorChart'));
 
-const SECTOR_COLORS = ['#0f4a3c', '#d97706', '#2563eb', '#9333ea', '#db2777', '#0891b2', '#64748b'];
+const sectorColors = () => [accentHex(800), '#d97706', '#2563eb', '#9333ea', '#db2777', '#0891b2', '#64748b'];
 
 interface FormState {
   name: string;
@@ -444,7 +445,7 @@ export const InvestmentsView: React.FC = () => {
   const ChartTooltip = ({ active: on, payload, label }: { active?: boolean; payload?: any[]; label?: string }) => {
     if (!on || !payload || !payload.length) return null;
     return (
-      <div className="bg-slate-900/95 dark:bg-[#0c161c]/95 border border-slate-700/80 p-3 rounded-xl shadow-2xl text-xs min-w-[160px] pointer-events-none">
+      <div className="bg-slate-900/95 dark:bg-night-0c161c/95 border border-slate-700/80 p-3 rounded-xl shadow-2xl text-xs min-w-[160px] pointer-events-none">
         {label && <div className="font-bold text-slate-300 text-[11px] pb-1.5 mb-1.5 border-b border-slate-800">{label}</div>}
         <div className="space-y-1.5">
           {payload.map((entry, idx) => (
@@ -602,8 +603,8 @@ export const InvestmentsView: React.FC = () => {
                 return (
                   <div
                     key={s.name}
-                    className="h-full first:rounded-l-full last:rounded-r-full"
-                    style={{ width: `${pct}%`, backgroundColor: SECTOR_COLORS[idx % SECTOR_COLORS.length] }}
+                    className="h-full first:rounded-l-full last:rounded-r-full transition-[width] duration-700 ease-out"
+                    style={{ width: `${pct}%`, backgroundColor: sectorColors()[idx % sectorColors().length] }}
                     title={`${s.label} ${n(pct.toFixed(1))}%`}
                   />
                 );
@@ -614,7 +615,7 @@ export const InvestmentsView: React.FC = () => {
                 const pct = totalInvested > 0 ? Math.round((s.invested / totalInvested) * 100) : 0;
                 return (
                   <div key={s.name} className="flex items-center gap-2 min-w-0">
-                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: SECTOR_COLORS[idx % SECTOR_COLORS.length] }} />
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: sectorColors()[idx % sectorColors().length] }} />
                     <div className="min-w-0">
                       <span className="font-bold text-slate-800 dark:text-slate-200 block truncate" title={s.label}>{s.label}</span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
@@ -632,7 +633,7 @@ export const InvestmentsView: React.FC = () => {
               <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('finance.inv_return_snapshot', 'Return snapshot')}</h3>
               <div className="flex flex-wrap items-center gap-4 text-[11px] font-bold">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#0f4a3c]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-accent-800" />
                   <span className="text-slate-700 dark:text-slate-300">{investedLabel}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -662,7 +663,7 @@ export const InvestmentsView: React.FC = () => {
           </span>
         </div>
 
-        <div className="tbl-filter p-4 bg-slate-50 dark:bg-[#121f26] border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 text-xs">
+        <div className="tbl-filter p-4 bg-slate-50 dark:bg-night-121f26 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-3 text-xs">
           <div className="relative filter-search">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -748,7 +749,7 @@ export const InvestmentsView: React.FC = () => {
         ) : (
           <div className="overflow-x-auto w-full">
             <table className="w-full min-w-[880px] text-left text-xs text-slate-800 dark:text-slate-200">
-              <thead className="bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+              <thead className="bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                 <tr>
 <th className="py-3 px-2.5 w-12 text-center">{t('common.no', 'No.')}</th>
                   <th className="py-3 px-2.5">{t('finance.inv_investment', 'Investment')}</th>
@@ -776,7 +777,7 @@ export const InvestmentsView: React.FC = () => {
                     const gain = isSold ? realizedGain(inv) : inv.gain_loss ?? (inv.current_estimated_value - inv.invested_amount);
                     const reviewSoon = !isSold && inv.review_date && daysBetween(today, inv.review_date.slice(0, 10)) <= 30;
                     return (
-                      <tr key={inv.id} className={`hover:bg-slate-50/80 dark:hover:bg-[#1a2b34] transition-colors ${isSold ? 'opacity-80' : ''}`}>
+                      <tr key={inv.id} className={`hover:bg-slate-50/80 dark:hover:bg-night-1a2b34 transition-colors ${isSold ? 'opacity-80' : ''}`}>
 <td className="py-3 px-2.5 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums">{serial(0 + __i + 1)}</td>
                         <td className="py-3 px-2.5">
                           <div className="flex items-center gap-3">
@@ -1035,7 +1036,7 @@ export const InvestmentsView: React.FC = () => {
       >
         {valuationInv && (
           <form id="valuation-form" onSubmit={handleValuationUpdate} className="space-y-4 text-xs">
-            <div className="bg-slate-100 dark:bg-[#121f26] p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+            <div className="bg-slate-100 dark:bg-night-121f26 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
               <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
                 {investedLabel}: <span className="font-bold">{formatCurrency(valuationInv.invested_amount)}</span>
                 {' · '}

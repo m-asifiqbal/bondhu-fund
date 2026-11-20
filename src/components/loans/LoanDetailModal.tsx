@@ -67,7 +67,7 @@ export const LoanDetailModal: React.FC<Props> = ({ loanId, onClose, onOpenLoan, 
   };
 
   const tile = (label: string, value: string, sub?: React.ReactNode, tone = '') => (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] p-3 min-w-0">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 p-3 min-w-0">
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">{label}</div>
       <div className={`text-base font-black tabular-nums mt-1 truncate ${tone || 'text-slate-900 dark:text-white'}`} title={value}>{value}</div>
       {sub && <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{sub}</div>}
@@ -134,7 +134,7 @@ export const LoanDetailModal: React.FC<Props> = ({ loanId, onClose, onOpenLoan, 
             </div>
 
             {/* terms */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3 rounded-xl bg-slate-50 dark:bg-[#121f26] border border-slate-200 dark:border-slate-800 p-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3 rounded-xl bg-slate-50 dark:bg-night-121f26 border border-slate-200 dark:border-slate-800 p-4">
               {[
                 [t('loan.terms', 'Terms'), `${n(loan.term_months)} ${t('loan.months_short', 'months')} · ${rateText(loan.method, loan.annual_rate)}`],
                 [t('loan.monthly', 'Monthly installment'), formatCurrency(loan.installment)],
@@ -151,7 +151,7 @@ export const LoanDetailModal: React.FC<Props> = ({ loanId, onClose, onOpenLoan, 
             </div>
 
             {/* guarantor */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] p-4 flex flex-wrap items-start justify-between gap-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 p-4 flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2 text-[12px] font-black text-slate-900 dark:text-white">
                   <ShieldCheck size={15} className="text-emerald-700 dark:text-emerald-400" />{t('loan.guarantor', 'Guarantor')}
@@ -176,7 +176,7 @@ export const LoanDetailModal: React.FC<Props> = ({ loanId, onClose, onOpenLoan, 
             </div>
 
             {/* signed consent paper */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex items-start gap-2.5">
                 <FileCheck2 size={17} className={`shrink-0 mt-0.5 ${loan.consent_status === 'Signed' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`} />
                 <div className="text-[12px]">
@@ -207,7 +207,7 @@ export const LoanDetailModal: React.FC<Props> = ({ loanId, onClose, onOpenLoan, 
             {tab === 'schedule' && (
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left tabular-nums">
-                  <thead className="bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800">
+                  <thead className="bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800">
                     <tr><th className={`${th} text-center w-10`}>#</th><th className={th}>{t('loan.due_on', 'Due date')}</th><th className={`${th} text-right`}>{t('loan.principal', 'Principal')}</th><th className={`${th} text-right`}>{t('loan.interest', 'Interest')}</th><th className={`${th} text-right`}>{t('loan.installment', 'Installment')}</th><th className={`${th} text-right`}>{t('loan.paid', 'Paid')}</th><th className={`${th} text-right`}>{t('loan.balance_after', 'Balance after')}</th><th className={th}>{t('common.status', 'Status')}</th></tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">
@@ -234,7 +234,7 @@ export const LoanDetailModal: React.FC<Props> = ({ loanId, onClose, onOpenLoan, 
               ) : (
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
                   <table className="w-full min-w-[640px] text-left tabular-nums">
-                    <thead className="bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800">
                       <tr><th className={th}>{t('common.date', 'Date')}</th><th className={`${th} text-right`}>{t('loan.principal', 'Principal')}</th><th className={`${th} text-right`}>{t('loan.interest', 'Interest')}</th><th className={`${th} text-right`}>{t('loan.penalty_short', 'Penalty')}</th><th className={`${th} text-right`}>{t('loan.total_received', 'Total received')}</th><th className={th}>{t('loan.received_via', 'Received through')}</th><th className={th}>{t('common.notes', 'Notes')}</th><th className={`${th} text-right`} /></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">
@@ -266,7 +266,7 @@ export const LoanDetailModal: React.FC<Props> = ({ loanId, onClose, onOpenLoan, 
               ) : (
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
                   <table className="w-full min-w-[560px] text-left tabular-nums">
-                    <thead className="bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800">
                       <tr><th className={th}>{t('loan.loan_no', 'Loan')}</th><th className={th}>{t('loan.date', 'Loan date')}</th><th className={`${th} text-right`}>{t('loan.amount', 'Loan amount')}</th><th className={`${th} text-right`}>{t('loan.outstanding', 'Principal owed')}</th><th className={th}>{t('common.status', 'Status')}</th><th className={th} /></tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">

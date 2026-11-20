@@ -68,7 +68,7 @@ export const LoanPolicyModal: React.FC<{ open: boolean; onClose: () => void }> =
     >
       <form id="loan-policy-form" onSubmit={save} className="space-y-4 text-xs">
         <label className={`flex items-start gap-3 rounded-2xl border p-4 cursor-pointer select-none ${consent ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-800'}`}>
-          <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="w-4 h-4 mt-0.5 accent-[#0f4a3c]" />
+          <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="w-4 h-4 mt-0.5 accent-accent-800" />
           <span>
             <span className="block text-[13px] font-black text-slate-900 dark:text-white">{t('loan.policy_consent', 'Require a signed consent paper before a loan is disbursed')}</span>
             <span className="block mt-1 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">{consent
@@ -111,8 +111,8 @@ export const LoanPolicyModal: React.FC<{ open: boolean; onClose: () => void }> =
             <div><label className="form-label">{t('loan.pol_max_pct', 'One loan may not exceed (% of the fund)')}</label><input type="number" min={0} max={100} step="any" value={maxPct} onChange={e => setMaxPct(e.target.value)} data-no-clear className="form-input font-bold tabular-nums" /></div>
             <div><label className="form-label">{t('loan.pol_reserve', 'Cash that must stay in hand after a loan')}</label><MoneyInput min="0" step="any" value={reserve} onChange={e => setReserve(e.target.value)} className="form-input font-bold tabular-nums" /></div>
           </div>
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none"><input type="checkbox" checked={blockOverdue} onChange={e => setBlockOverdue(e.target.checked)} className="w-4 h-4 accent-[#0f4a3c]" />{t('loan.pol_block_overdue', 'No new loan while the member has an overdue loan')}</label>
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none"><input type="checkbox" checked={blockWO} onChange={e => setBlockWO(e.target.checked)} className="w-4 h-4 accent-[#0f4a3c]" />{t('loan.pol_block_wo', 'No new loan for a member who has had a loan written off')}</label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none"><input type="checkbox" checked={blockOverdue} onChange={e => setBlockOverdue(e.target.checked)} className="w-4 h-4 accent-accent-800" />{t('loan.pol_block_overdue', 'No new loan while the member has an overdue loan')}</label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none"><input type="checkbox" checked={blockWO} onChange={e => setBlockWO(e.target.checked)} className="w-4 h-4 accent-accent-800" />{t('loan.pol_block_wo', 'No new loan for a member who has had a loan written off')}</label>
         </div>
       </form>
     </Modal>

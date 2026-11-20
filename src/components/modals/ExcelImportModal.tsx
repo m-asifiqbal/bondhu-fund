@@ -98,7 +98,7 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
   const footer = step === 'prepare' ? (
     <>
       {onPasteInstead && (
-        <button type="button" onClick={() => { close(); onPasteInstead(); }} className="mr-auto text-xs font-bold text-slate-500 hover:text-brand dark:hover:text-emerald-400 flex items-center gap-1.5">
+        <button type="button" onClick={() => { close(); onPasteInstead(); }} className="mr-auto text-xs font-bold text-slate-500 hover:text-brand dark:hover:text-accent-400 flex items-center gap-1.5">
           <ClipboardList size={14} />{t('members.imp_paste_instead', 'Paste a simple list instead')}
         </button>
       )}
@@ -136,13 +136,13 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
           const state = i < idx ? 'done' : i === idx ? 'active' : 'todo';
           return (
             <li key={k} className="flex items-center gap-2 flex-1 min-w-0">
-              <span className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center ${state === 'todo' ? 'bg-slate-100 text-slate-400 dark:bg-slate-800' : 'bg-brand text-white dark:bg-emerald-600'}`}>
+              <span className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center ${state === 'todo' ? 'bg-slate-100 text-slate-400 dark:bg-slate-800' : 'bg-brand text-white dark:bg-accent-600'}`}>
                 {state === 'done' ? <CheckCircle2 size={14} /> : n(i + 1)}
               </span>
               <span className={`truncate ${state === 'todo' ? 'text-slate-400' : 'text-slate-800 dark:text-slate-100'}`}>
                 {[t('members.imp_step1', 'Prepare the sheet'), t('members.imp_step2', 'Review'), t('members.imp_step3', 'Done')][i]}
               </span>
-              {i < 2 && <span className="flex-1 h-px bg-slate-200 dark:bg-[#22353f]" />}
+              {i < 2 && <span className="flex-1 h-px bg-slate-200 dark:bg-night-22353f" />}
             </li>
           );
         })}
@@ -151,9 +151,9 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
       {step === 'prepare' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-slate-200 dark:border-[#22353f] p-5">
+            <div className="rounded-2xl border border-slate-200 dark:border-night-22353f p-5">
               <div className="flex items-center gap-2.5 mb-2">
-                <span className="w-8 h-8 rounded-xl bg-brand-light dark:bg-emerald-950/50 text-brand dark:text-emerald-400 flex items-center justify-center font-black text-sm">{n(1)}</span>
+                <span className="w-8 h-8 rounded-xl bg-brand-light dark:bg-accent-950/50 text-brand dark:text-accent-400 flex items-center justify-center font-black text-sm">{n(1)}</span>
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{t('members.imp_get_template', 'Download the template')}</h3>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -164,9 +164,9 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
                 {t('members.imp_download', 'Download template (.xlsx)')}
               </button>
             </div>
-            <div className="rounded-2xl border border-slate-200 dark:border-[#22353f] p-5">
+            <div className="rounded-2xl border border-slate-200 dark:border-night-22353f p-5">
               <div className="flex items-center gap-2.5 mb-2">
-                <span className="w-8 h-8 rounded-xl bg-brand-light dark:bg-emerald-950/50 text-brand dark:text-emerald-400 flex items-center justify-center font-black text-sm">{n(2)}</span>
+                <span className="w-8 h-8 rounded-xl bg-brand-light dark:bg-accent-950/50 text-brand dark:text-accent-400 flex items-center justify-center font-black text-sm">{n(2)}</span>
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{t('members.imp_fill', 'Fill members and till-date collections')}</h3>
               </div>
               <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
@@ -183,7 +183,7 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
               value={opts.payment_method} onChange={v => setOpts(o => ({ ...o, payment_method: v }))} />
           </div>
           <p className="flex items-start gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-            <ShieldCheck size={14} className="shrink-0 mt-0.5 text-brand dark:text-emerald-400" />
+            <ShieldCheck size={14} className="shrink-0 mt-0.5 text-brand dark:text-accent-400" />
             {t('members.imp_safe', 'Nothing is saved until you confirm on the next screen. A safety snapshot is taken right before the import, so it can be undone from Backup & Restore.')}
           </p>
         </div>
@@ -219,7 +219,7 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
               ]} />
             {tab === 'members' && (
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={onlyProblems} onChange={e => setOnlyProblems(e.target.checked)} className="accent-[#0f4a3c] w-4 h-4" />
+                <input type="checkbox" checked={onlyProblems} onChange={e => setOnlyProblems(e.target.checked)} className="accent-accent-800 w-4 h-4" />
                 {t('members.imp_only_problems', 'Show only rows with warnings or errors')}
               </label>
             )}
@@ -228,10 +228,10 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
             </div>
           </div>
 
-          <div className="overflow-auto max-h-[46vh] rounded-xl border border-slate-200 dark:border-[#22353f]">
+          <div className="overflow-auto max-h-[46vh] rounded-xl border border-slate-200 dark:border-night-22353f">
             {tab === 'members' ? (
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-slate-50 dark:bg-[#0f1a20] z-10">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-night-0f1a20 z-10">
                   <tr className="text-left text-slate-500 dark:text-slate-400">
                     {[t('common.no', 'No.'), t('members.imp_col_row', 'Row'), t('members.imp_col_member', 'Member'), t('members.imp_col_due', 'Monthly due'), t('members.imp_col_join', 'Joined'),
                       t('members.imp_col_opening', 'Opening'), t('members.imp_col_history', 'History'), t('members.imp_col_result', 'Result')].map((h, i) => (
@@ -241,7 +241,7 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
                 </thead>
                 <tbody>
                   {members.map((m, __i) => (
-                    <tr key={m.row} className="border-t border-slate-100 dark:border-[#1b2c34] align-top">
+                    <tr key={m.row} className="border-t border-slate-100 dark:border-night-1b2c34 align-top">
                       <td className="px-3 py-2.5 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums">{serial(__i + 1)}</td>
                       <td className="px-3 py-2.5 text-slate-400 tabular-nums">{n(m.row)}</td>
                       <td className="px-3 py-2.5 min-w-[200px]">
@@ -270,7 +270,7 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
               </table>
             ) : (
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-slate-50 dark:bg-[#0f1a20] z-10">
+                <thead className="sticky top-0 bg-slate-50 dark:bg-night-0f1a20 z-10">
                   <tr className="text-left text-slate-500 dark:text-slate-400">
                     {[t('common.no', 'No.'), t('members.imp_col_cell', 'Cell'), t('members.imp_col_member', 'Member'), t('common.month', 'Month'), t('common.amount', 'Amount'), t('members.imp_col_result', 'Result')].map((h, i) => (
                       <th key={i} className={`px-3 py-2.5 font-bold ${i === 4 ? 'text-right' : ''}`}>{h}</th>
@@ -279,7 +279,7 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
                 </thead>
                 <tbody>
                   {payIssues.map((p, i) => (
-                    <tr key={i} className="border-t border-slate-100 dark:border-[#1b2c34] align-top">
+                    <tr key={i} className="border-t border-slate-100 dark:border-night-1b2c34 align-top">
                       <td className="px-3 py-2.5 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums">{serial(i + 1)}</td>
                       <td className="px-3 py-2.5 font-mono text-slate-500">{p.cell}</td>
                       <td className="px-3 py-2.5"><div className="font-bold text-slate-800 dark:text-slate-100">{p.name || '—'}</div><div className="text-[10px] font-mono text-slate-500">{p.code}</div></td>
@@ -326,7 +326,7 @@ export const ExcelImportModal: React.FC<Props> = ({ open, onClose, onPasteInstea
 };
 
 const Tile: React.FC<{ icon?: React.ReactNode; label: string; value: string; sub?: string }> = ({ icon, label, value, sub }) => (
-  <div className="rounded-xl border border-slate-200 dark:border-[#22353f] bg-white dark:bg-[#132027] p-3.5 min-w-0">
+  <div className="rounded-xl border border-slate-200 dark:border-night-22353f bg-white dark:bg-night-132027 p-3.5 min-w-0">
     <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">{icon}{label}</div>
     <div className="mt-1 text-lg font-black text-slate-900 dark:text-white tabular-nums truncate">{value}</div>
     {sub && <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{sub}</div>}

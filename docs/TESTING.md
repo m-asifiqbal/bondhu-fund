@@ -95,7 +95,7 @@ The suites above do not open a window. To drive the **real Electron app** (compi
 
 1. Write a small Electron script that sets `app.setPath('appData', <temp>)` and `app.setPath('userData', <temp>)`, then `require`s `dist-electron/main.js`.
 2. On `browser-window-created` and `did-finish-load`, call the app through `window.electronAPI.call('method', [args])` (and `licenseCall`, `googleCall`) with `webContents.executeJavaScript`.
-3. For screenshots use `webContents.capturePage()`. [scripts/capture-screenshots.js](../scripts/capture-screenshots.js) and [scripts/capture-showcase.js](../scripts/capture-showcase.js) are working examples (they need `BONDHU_SYSTEM_PASSWORD` to load demo data).
+3. For screenshots use `webContents.capturePage()`. [scripts/capture-google.js](../scripts/capture-google.js) drives the real app against the fake Google server (`BF_GOOGLE_TEST`, honoured only when the app is not packaged) and also checks the empty-computer, restore and combine scenarios. [scripts/capture-screenshots.js](../scripts/capture-screenshots.js) and [scripts/capture-showcase.js](../scripts/capture-showcase.js) are working examples (they need `BONDHU_SYSTEM_PASSWORD` to load demo data).
 4. To simulate **no internet** in the real app, start it with the Chromium switch `--proxy-server=http://127.0.0.1:9`; every request then fails.
 5. To test the **packaged exe**, start it with `--remote-debugging-port=<port>` and drive it over the Chrome DevTools protocol. Launch it the way a double-click does (a shortcut opened through Explorer); a plain launch from a script session may exit immediately.
 

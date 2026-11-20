@@ -93,7 +93,7 @@ export const ReviewModal: React.FC<{ inv: Investment | null; onClose: () => void
         <div className="flex items-center justify-end gap-2"><button type="button" onClick={onClose} disabled={busy} className="btn btn-cancel">{t('common.cancel', 'Cancel')}</button>
           <button type="submit" form="review-form" disabled={busy || !meeting || needNote} className="btn btn-primary"><ClipboardCheck size={15} />{busy ? t('common.saving', 'Saving…') : t('review.done', 'Mark review as done')}</button></div></div>}>
       <form id="review-form" onSubmit={submit} className="space-y-5 text-xs">
-        <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#121f26] p-3">
+        <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-night-121f26 p-3">
           <div><div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{t('review.cost', 'Cost')}</div><div className="font-black text-slate-900 dark:text-white mt-0.5">{formatCurrency(inv.invested_amount)}</div></div>
           <div><div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{t('review.value_now', 'Estimated value')}</div><div className="font-black text-slate-900 dark:text-white mt-0.5">{formatCurrency(inv.current_estimated_value)}</div></div>
           <div><div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{t('review.due', 'Review')}</div>

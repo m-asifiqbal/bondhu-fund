@@ -450,13 +450,25 @@ export interface GoogleStatus {
   account: { email: string; name: string; picture: string } | null; device: string; hasPin: boolean;
   /** a premium feature: false until iqbal_labs switches it on for this computer */
   premium: boolean;
+  /** what this computer holds right now */
+  local?: SyncCounts;
   sync: { lastSyncAt: string | null; lastRev: number; dirty: boolean; dirtyAt: string | null; auto: boolean; encrypt: boolean; lastResult: string | null };
 }
-export type SyncOutcome = 'up-to-date' | 'pushed' | 'pulled' | 'conflict' | 'needs-pin' | 'nothing' | 'wrong-pin';
+export type SyncOutcome = 'up-to-date' | 'pushed' | 'pulled' | 'merged' | 'conflict' | 'needs-pin' | 'nothing' | 'wrong-pin';
 export interface SyncCounts { members?: number; collections?: number; expenses?: number; investments?: number; loans?: number; drafts?: number; users?: number }
 export interface SyncResult {
   status: SyncOutcome; message: string; revision?: number; replaced?: boolean;
+  /** an earlier Google Drive copy was restored because the newest one was empty (ISO time it was saved) */
+  restoredFrom?: string;
+  /** what "combine" added on top of the restored copy */
+  merge?: { members: number; payments: number; expenses: number; investments: number; returns: number; kept: number; skipped: string[]; others: { loans: number; drafts: number; settlements: number } };
   conflict?: { local: { dirtyAt: string | null; counts: SyncCounts }; remote: { at: string; deviceName: string; revision: number; counts: SyncCounts } };
+}
+/** live progress of a Google sync, backup or restore */
+export interface GoogleProgress {
+  flow: 'sync' | 'backup' | 'restore';
+  stage: 'check' | 'compare' | 'prepare' | 'upload' | 'finish' | 'cleanup' | 'download' | 'verify' | 'papers' | 'restore' | 'merge' | 'retry' | 'done' | 'error' | string;
+  pct: number; detail?: string; retry?: { attempt: number; of: number; secondsLeft: number }; done?: boolean; error?: string;
 }
 export interface RemoteCheck { remote: { revision: number; at: string; deviceName: string; counts: SyncCounts; encrypted: boolean; mine: boolean } | null; remoteNewer: boolean; localDirty: boolean }
 export interface DriveBackupItem { id: string; name: string; size: number; at: string; device: string; encrypted: boolean }

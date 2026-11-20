@@ -30,7 +30,7 @@ export const ExcelDataCard: React.FC = () => {
   return (
     <div className="card-base p-6">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-brand-light dark:bg-emerald-950 text-brand dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
+        <div className="w-12 h-12 rounded-2xl bg-brand-light dark:bg-accent-950 text-brand dark:text-accent-400 flex items-center justify-center shrink-0 border border-accent-200 dark:border-accent-800">
           <FileSpreadsheet size={24} />
         </div>
         <div className="min-w-0 flex-1">

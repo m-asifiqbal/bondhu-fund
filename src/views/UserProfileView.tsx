@@ -241,13 +241,13 @@ export const UserProfileView: React.FC = () => {
     <div className="p-6 lg:p-8 space-y-6 max-w-[1680px] mx-auto text-xs">
       {/* Hero */}
       <div className="card-base overflow-hidden">
-        <div className="h-28 bg-gradient-to-r from-emerald-700 via-teal-700 to-slate-800 dark:from-emerald-900 dark:via-teal-900 dark:to-slate-900 relative">
+        <div className="h-28 bg-gradient-to-r from-accent-700 via-accent-800 to-slate-800 dark:from-accent-900 dark:via-accent-950 dark:to-slate-900 relative">
           <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,white_0,transparent_45%)]" />
         </div>
         <div className="px-6 pb-6">
           <div className="flex flex-wrap items-end justify-between gap-4 -mt-14">
             <div className="relative shrink-0 self-start">
-              <UserAvatar user={user} className="w-28 h-28 rounded-3xl ring-4 ring-white dark:ring-[#142026] shadow-lg" textClass="text-3xl" />
+              <UserAvatar user={user} className="w-28 h-28 rounded-3xl ring-4 ring-white dark:ring-night-142026 shadow-lg" textClass="text-3xl" />
               {photoBusy && (
                 <div className="absolute inset-0 rounded-3xl bg-black/40 flex items-center justify-center">
                   <Loader2 size={24} className="text-white animate-spin" />
@@ -259,7 +259,7 @@ export const UserProfileView: React.FC = () => {
                 disabled={photoBusy}
                 title={t('admin.change_photo', 'Change photo')}
                 aria-label={t('admin.change_photo', 'Change photo')}
-                className="absolute -bottom-1 -right-1 w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow flex items-center justify-center text-brand dark:text-emerald-400 hover:scale-105 transition-transform"
+                className="absolute -bottom-1 -right-1 w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow flex items-center justify-center text-brand dark:text-accent-400 hover:scale-105 transition-transform"
               >
                 <Camera size={16} />
               </button>
@@ -332,7 +332,7 @@ export const UserProfileView: React.FC = () => {
           <div className="card-base p-5">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <UserRound size={16} className="text-brand dark:text-emerald-400" />{t('admin.contact_details', 'Contact & details')}
+                <UserRound size={16} className="text-brand dark:text-accent-400" />{t('admin.contact_details', 'Contact & details')}
               </h3>
               <button type="button" onClick={openEdit} className="btn btn-outline"
                 title={t('common.edit', 'Edit')} aria-label={t('common.edit', 'Edit')}>
@@ -364,7 +364,7 @@ export const UserProfileView: React.FC = () => {
           {!isSelf && isAdmin && !isSystem && (
             <div className="card-base p-5">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1">
-                <ShieldCheck size={16} className="text-brand dark:text-emerald-400" />{t('admin.access', 'Access & role')}
+                <ShieldCheck size={16} className="text-brand dark:text-accent-400" />{t('admin.access', 'Access & role')}
               </h3>
               <p className="text-slate-500 dark:text-slate-400 mb-4">{t('admin.access_desc', 'Changes are saved immediately and recorded in the activity log.')}</p>
               <div className="space-y-4">
@@ -386,7 +386,7 @@ export const UserProfileView: React.FC = () => {
           <div className="card-base p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <BarChart3 size={16} className="text-brand dark:text-emerald-400" />{t('admin.activity_12m', 'Activity — last 12 months')}
+                <BarChart3 size={16} className="text-brand dark:text-accent-400" />{t('admin.activity_12m', 'Activity — last 12 months')}
               </h3>
               <span className="text-slate-500 dark:text-slate-400">{num(months.total)} {t('admin.actions_word', 'actions')}</span>
             </div>
@@ -416,7 +416,7 @@ export const UserProfileView: React.FC = () => {
           <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
             <div className="card-base p-5 xl:col-span-2">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-                <ListChecks size={16} className="text-brand dark:text-emerald-400" />{t('admin.by_action', 'Work breakdown')}
+                <ListChecks size={16} className="text-brand dark:text-accent-400" />{t('admin.by_action', 'Work breakdown')}
               </h3>
               {profile!.byAction.length === 0 ? (
                 <p className="text-slate-400 dark:text-slate-500 py-6 text-center">{t('admin.no_activity', 'No activity recorded yet.')}</p>
@@ -442,7 +442,7 @@ export const UserProfileView: React.FC = () => {
 
             <div className="card-base p-5 xl:col-span-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-                <History size={16} className="text-brand dark:text-emerald-400" />{t('admin.recent_activity', 'Recent activity')}
+                <History size={16} className="text-brand dark:text-accent-400" />{t('admin.recent_activity', 'Recent activity')}
               </h3>
               {profile!.recent.length === 0 ? (
                 <div className="py-8 text-center text-slate-400 dark:text-slate-500">
@@ -454,7 +454,7 @@ export const UserProfileView: React.FC = () => {
                   {profile!.recent.map((a, i) => (
                     <li key={a.id} className="relative pl-6 pb-4">
                       {i < profile!.recent.length - 1 && <span className="absolute left-[5px] top-3 bottom-0 w-px bg-slate-200 dark:bg-slate-700" />}
-                      <span className={`absolute left-0 top-1 w-[11px] h-[11px] rounded-full ring-2 ring-white dark:ring-[#142026] ${ACTION_STYLE[a.action] || 'bg-slate-400'}`} />
+                      <span className={`absolute left-0 top-1 w-[11px] h-[11px] rounded-full ring-2 ring-white dark:ring-night-142026 ${ACTION_STYLE[a.action] || 'bg-slate-400'}`} />
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                         <span className="font-bold text-slate-900 dark:text-white">
                           {labels.action(a.action)} · <span className="font-semibold text-slate-600 dark:text-slate-300">{labels.entity(a.entity)}</span>

@@ -146,7 +146,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-100/80 dark:bg-[#0b1317] text-slate-800 dark:text-slate-100 transition-colors">
+    <div className="flex h-screen w-screen overflow-hidden bg-daybg dark:bg-night-0b1317 text-slate-800 dark:text-slate-100 transition-colors">
       {/* Dark Slate Teal Sidebar (Matching Mockups) */}
       <Sidebar />
 
@@ -156,7 +156,7 @@ const MainLayout: React.FC = () => {
         <TopBar />
 
         {/* Viewport Scrollable Content */}
-        <main className={`relative flex-1 min-h-0 overflow-y-auto overscroll-contain bg-slate-100/80 dark:bg-[#0b1317] transition-colors ${viewOnly ? 'view-only' : ''}`}>
+        <main className={`relative flex-1 min-h-0 overflow-y-auto overscroll-contain bg-daybg dark:bg-night-0b1317 transition-colors ${viewOnly ? 'view-only' : ''}`}>
           {expiring && lic && (
             <div className="sticky top-0 z-30 px-6 lg:px-8 py-2 bg-rose-50 dark:bg-rose-950/60 border-b border-rose-200 dark:border-rose-900 text-[11px] font-bold text-rose-800 dark:text-rose-200 flex items-center gap-2">
               <Lock size={13} />{t('license.expiring', 'The licence ends in {n} day(s) ({date}). Please renew it with the software provider.').replace('{n}', language === 'bn' ? toBanglaDigits(Math.max(lic.daysLeft ?? 0, 0)) : String(Math.max(lic.daysLeft ?? 0, 0))).replace('{date}', formatDate(lic.paidUntil))}
@@ -180,7 +180,7 @@ const MainLayout: React.FC = () => {
                   <h2 className="mt-4 text-base font-black text-slate-900 dark:text-white">{t('access.no_access_title', 'No access to this section')}</h2>
                   <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{t('access.no_access_body', 'Your account does not have access to this part of the app. Ask the Super User (iqbal_labs) to grant it.')}</p>
                 </div></div>
-              ) : renderActiveView()}
+              ) : <div key={activeTab} className="view-enter">{renderActiveView()}</div>}
             </React.Suspense>
           </ViewErrorBoundary>
         </main>
@@ -208,7 +208,7 @@ const AuthGate: React.FC = () => {
     getSession().then(s => { if (!s && sessionRef.current) { showToast(t('license.session_ended', 'Your licence has ended, so you were signed out. Your data is safe.'), 'error'); signOut().catch(() => undefined); } }, () => undefined);
   }), [signOut, showToast, t]);
   if (!sessionChecked || lic === null) {
-    return <div className="h-screen w-screen flex items-center justify-center bg-slate-100 dark:bg-[#0b1317]"><RotateCw size={18} className="animate-spin text-slate-400" /></div>;
+    return <div className="h-screen w-screen flex items-center justify-center bg-slate-100 dark:bg-night-0b1317"><RotateCw size={18} className="animate-spin text-slate-400" /></div>;
   }
   if (!session) return <LoginScreen />;
   return (

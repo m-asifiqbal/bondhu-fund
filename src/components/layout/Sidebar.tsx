@@ -43,7 +43,7 @@ export const UserAvatar: React.FC<{
   user?.avatar ? (
     <img src={user.avatar} alt={user.full_name} draggable={false} className={`${className} object-cover shrink-0 bg-slate-100 dark:bg-slate-800`} />
   ) : (
-    <div className={`${className} ${textClass} shrink-0 bg-gradient-to-br from-emerald-600 to-teal-800 text-white font-bold flex items-center justify-center select-none`}>
+    <div className={`${className} ${textClass} shrink-0 bg-gradient-to-br from-accent-600 to-accent-800 text-white font-bold flex items-center justify-center select-none`}>
       {user?.avatar_initials || '?'}
     </div>
   );
@@ -54,7 +54,7 @@ export const ProfileMenu: React.FC<{ onClose: () => void; className?: string }> 
   const item = 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-left font-semibold text-slate-800 dark:text-slate-200';
 
   return (
-    <div className={`bg-white dark:bg-[#16252d] border border-slate-200 dark:border-[#283e4a] rounded-2xl shadow-2xl p-2 z-50 text-xs animate-pop ${className}`}>
+    <div className={`bg-white dark:bg-night-16252d border border-slate-200 dark:border-night-283e4a rounded-2xl shadow-2xl p-2 z-50 text-xs animate-pop ${className}`}>
       {currentUser && (
         <div className="flex items-center gap-3 px-2 py-2.5 mb-1 border-b border-slate-100 dark:border-slate-800">
           <UserAvatar user={currentUser} className="w-10 h-10 rounded-xl" textClass="text-sm" />
@@ -72,12 +72,12 @@ export const ProfileMenu: React.FC<{ onClose: () => void; className?: string }> 
         </div>
       )}
       <button type="button" onClick={() => { openProfile(); onClose(); }} className={item}>
-        <UserCircle2 size={15} className="text-brand dark:text-emerald-400" />
+        <UserCircle2 size={15} className="text-brand dark:text-accent-400" />
         {t('nav.profile', 'My profile')}
       </button>
       {currentUser && !currentUser.is_system && (
         <button type="button" onClick={() => { window.dispatchEvent(new Event(PW_EVENT)); onClose(); }} className={item}>
-          <KeyRound size={15} className="text-brand dark:text-emerald-400" />
+          <KeyRound size={15} className="text-brand dark:text-accent-400" />
           {t('shell.change_password', 'Change password')}
         </button>
       )}
@@ -276,7 +276,7 @@ export const Sidebar: React.FC = () => {
   return (
     <aside
       onTransitionEnd={e => { if (e.target === e.currentTarget) measureIndRef.current(); }}
-      className={`sb ${isCollapsed ? 'sb-collapsed' : ''} no-print relative z-50 bg-white dark:bg-[#101b21] text-slate-700 dark:text-slate-300 flex flex-col justify-between shrink-0 h-screen select-none border-r border-slate-200/90 dark:border-[#22353f]`}
+      className={`sb ${isCollapsed ? 'sb-collapsed' : ''} no-print relative z-50 bg-white dark:bg-night-101b21 text-slate-700 dark:text-slate-300 flex flex-col justify-between shrink-0 h-screen select-none border-r border-slate-200/90 dark:border-night-22353f`}
     >
       {/* Top Branding & Collapse */}
       <div className="min-h-0 flex flex-col">
@@ -290,7 +290,7 @@ export const Sidebar: React.FC = () => {
             {logo ? (
               <LogoMark src={logo} alt={orgName} className="w-10 h-10" />
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white flex items-center justify-center font-black text-xs tracking-wide shadow-sm shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-accent-600 text-white flex items-center justify-center font-black text-xs tracking-wide shadow-sm shrink-0">
                 {orgInitials(settings?.organization_name)}
               </div>
             )}

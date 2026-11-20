@@ -28,7 +28,7 @@ export const ClockCard: React.FC = () => {
   const meridiem = h < 12 ? 'AM' : 'PM';
   return (
     <div className="inline-flex items-center gap-2.5 text-slate-900 dark:text-white select-none" role="timer" aria-label={`${time} ${meridiem}`}>
-      <Clock3 size={20} className="text-[#0f6b50] dark:text-emerald-400" />
+      <Clock3 size={20} className="text-accent-600 dark:text-accent-400" />
       <span className="text-[1.75rem] leading-none font-extrabold tabular-nums tracking-tight" lang="en" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>{time}</span>
       <span className="text-sm font-bold text-slate-500 dark:text-slate-400 self-end pb-0.5" lang="en">{meridiem}</span>
     </div>
@@ -68,7 +68,7 @@ export const TodayDates: React.FC = () => {
     <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
       {rows.map((r, i) => (
         <li key={i} title={r.title} className="flex items-center gap-2 text-[13px] font-semibold text-slate-700 dark:text-slate-200">
-          <span className="text-[#0f6b50] dark:text-emerald-400 shrink-0">{r.icon}</span>
+          <span className="text-accent-600 dark:text-accent-400 shrink-0">{r.icon}</span>
           <span>{r.text}</span>
         </li>
       ))}

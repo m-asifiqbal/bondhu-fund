@@ -1,3 +1,5 @@
+import { applyStoredTheme } from './theme/themes';
+import { initMicroInteractions } from './theme/micro';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 // Fonts are bundled so the app looks right fully offline. Only the Latin and Bengali subsets are loaded (smaller, faster start).
@@ -14,6 +16,9 @@ import '@fontsource/noto-sans-bengali/bengali-700.css';
 import '@fontsource/noto-sans-bengali/bengali-800.css';
 import App from './App';
 import './index.css';
+
+applyStoredTheme();
+initMicroInteractions();                       // colours first, so the very first paint already has the chosen theme
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

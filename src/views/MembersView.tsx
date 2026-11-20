@@ -480,10 +480,10 @@ export const MembersView: React.FC = () => {
           </div>
           <div className="overflow-x-auto w-full">
             <table className="w-full min-w-[820px] text-left text-xs text-slate-800 dark:text-slate-200">
-              <thead className="bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+              <thead className="bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                 <tr>
-<th className="py-3.5 px-4 text-center sticky left-0 z-20 bg-slate-50 dark:bg-[#111e24]" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{t('common.no', 'No.')}</th>
-                  <th className="py-3.5 px-4 sticky z-20 bg-slate-50 dark:bg-[#111e24] sticky-col-edge" style={{ left: '3.25rem', minWidth: '13rem' }}>{t('common.member', 'Member')}</th>
+<th className="py-3.5 px-4 text-center sticky left-0 z-20 bg-slate-50 dark:bg-night-111e24" style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{t('common.no', 'No.')}</th>
+                  <th className="py-3.5 px-4 sticky z-20 bg-slate-50 dark:bg-night-111e24 sticky-col-edge" style={{ left: '3.25rem', minWidth: '13rem' }}>{t('common.member', 'Member')}</th>
                   <th className="py-3.5 px-4">{t('common.member_id', 'Member ID')}</th>
                   <th className="py-3.5 px-4">{t('common.monthly_due', 'Monthly due')}</th>
                   <th className="py-3.5 px-4">{t('common.last_payment', 'Last payment')}</th>
@@ -508,12 +508,12 @@ export const MembersView: React.FC = () => {
                         onClick={() => setStatementId(m.id)}
                         data-selected={statementId === m.id ? 'true' : undefined}
                         aria-selected={statementId === m.id}
-                        className={`group cursor-pointer transition-colors ${statementId === m.id ? 'bg-emerald-50 dark:bg-[#12302a]' : 'hover:bg-[#f0f7f3] dark:hover:bg-[#1a2b34]'}`}
+                        className={`group cursor-pointer transition-colors ${statementId === m.id ? 'bg-accent-50 dark:bg-accent-900/40' : 'hover:bg-accent-50 dark:hover:bg-night-1a2b34'}`}
                       >
-                        <td className={`py-3 px-4 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums sticky left-0 z-10 ${statementId === m.id ? 'bg-emerald-50 dark:bg-[#12302a]' : 'bg-white dark:bg-[#142026] group-hover:bg-[#f0f7f3] dark:group-hover:bg-[#1a2b34]'}`} style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{serial((page - 1) * PAGE_SIZE + __i + 1)}</td>
-                        <td className={`py-3 px-4 sticky z-10 sticky-col-edge ${statementId === m.id ? 'bg-emerald-50 dark:bg-[#12302a]' : 'bg-white dark:bg-[#142026] group-hover:bg-[#f0f7f3] dark:group-hover:bg-[#1a2b34]'}`} style={{ left: '3.25rem', minWidth: '13rem' }}>
+                        <td className={`py-3 px-4 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums sticky left-0 z-10 ${statementId === m.id ? 'bg-accent-50 dark:bg-accent-900/40' : 'bg-white dark:bg-night-142026 group-hover:bg-accent-50 dark:group-hover:bg-night-1a2b34'}`} style={{ width: '3.25rem', minWidth: '3.25rem', maxWidth: '3.25rem' }}>{serial((page - 1) * PAGE_SIZE + __i + 1)}</td>
+                        <td className={`py-3 px-4 sticky z-10 sticky-col-edge ${statementId === m.id ? 'bg-accent-50 dark:bg-accent-900/40' : 'bg-white dark:bg-night-142026 group-hover:bg-accent-50 dark:group-hover:bg-night-1a2b34'}`} style={{ left: '3.25rem', minWidth: '13rem' }}>
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-[#e2ede7] dark:bg-emerald-950/60 text-[#0f4a3c] dark:text-emerald-400 font-bold text-xs flex items-center justify-center shrink-0 border border-[#c3ded0] dark:border-emerald-800">
+                            <div className="w-8 h-8 rounded-full bg-[#e2ede7] dark:bg-accent-950/60 text-accent-800 dark:text-accent-400 font-bold text-xs flex items-center justify-center shrink-0 border border-[#c3ded0] dark:border-accent-800">
                               {m.avatar_initials}
                             </div>
                             <div className="min-w-0">
@@ -611,7 +611,7 @@ export const MembersView: React.FC = () => {
         {/* Statement panel: beside the table on xl, stacked below otherwise */}
         {statementId != null && (
           <div className="card-base overflow-hidden min-w-0 flex flex-col xl:max-h-[calc(100vh-12rem)]">
-            <div className="px-5 py-4 bg-slate-50 dark:bg-[#121f26] border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
+            <div className="px-5 py-4 bg-slate-50 dark:bg-night-121f26 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={statement ? otherName(statement.member) || undefined : undefined}>
                   {statement ? bnName(statement.member.name, statement.member.name_bn) : t('common.loading', 'Loading...')}
@@ -663,7 +663,7 @@ export const MembersView: React.FC = () => {
 
             <div className="overflow-auto flex-1">
               <table className="w-full min-w-[360px] text-left text-xs text-slate-800 dark:text-slate-200">
-                <thead className="sticky top-0 bg-white dark:bg-[#14232b] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
+                <thead className="sticky top-0 bg-white dark:bg-night-14232b text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
                   <tr>
 <th className="py-2.5 px-4 w-12 text-center">{t('common.no', 'No.')}</th>
                     <th className="py-2.5 px-4">{t('common.month', 'Month')}</th>
@@ -917,7 +917,7 @@ export const MembersView: React.FC = () => {
           {parsedImport.length > 0 && (
             <div className="overflow-x-auto max-h-48 border border-slate-200 dark:border-slate-800 rounded-xl">
               <table className="w-full min-w-[480px] text-left text-[11px] text-slate-700 dark:text-slate-300">
-                <thead className="bg-slate-50 dark:bg-[#111e24] text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">
+                <thead className="bg-slate-50 dark:bg-night-111e24 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">
                   <tr>
 <th className="py-2 px-3 w-12 text-center">{t('common.no', 'No.')}</th>
                     <th className="py-2 px-3">{t('members.name', 'Full name')}</th>

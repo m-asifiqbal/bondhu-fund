@@ -18,8 +18,7 @@ import { HealthCheckCard } from '../components/HealthCheckCard';
 import { PinDialog } from '../components/modals/PinDialog';
 import { MasterRecoveryCard } from '../components/MasterRecoveryCard';
 import { ExcelDataCard } from '../components/ExcelDataCard';
-import { GoogleSyncCard } from '../components/GoogleSyncCard';
-import { DriveBackupCard } from '../components/DriveBackupCard';
+import { GoogleDriveCard } from '../components/GoogleDriveCard';
 import { useApp } from '../context/AppContext';
 import {
   performBackup,
@@ -347,8 +346,7 @@ export const BackupRestoreView: React.FC = () => {
         </p>
       </div>
 
-      {can('google_sync', 'view') && <GoogleSyncCard />}
-      {can('drive_backup', 'view') && <DriveBackupCard />}
+      {(can('google_sync', 'view') || can('drive_backup', 'view')) && <GoogleDriveCard />}
 
       {can('backup', 'view') && <ExcelDataCard />}
 
@@ -359,7 +357,7 @@ export const BackupRestoreView: React.FC = () => {
       {/* Status */}
       <div className="card-base p-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-brand-light dark:bg-emerald-950 text-brand dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200 dark:border-emerald-800">
+          <div className="w-12 h-12 rounded-2xl bg-brand-light dark:bg-accent-950 text-brand dark:text-accent-400 flex items-center justify-center shrink-0 border border-accent-200 dark:border-accent-800">
             <Database size={24} />
           </div>
           <div className="min-w-0 flex-1">
@@ -393,7 +391,7 @@ export const BackupRestoreView: React.FC = () => {
         <div className="card-base p-6 flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <HardDriveDownload size={18} className="text-brand dark:text-emerald-400" />
+              <HardDriveDownload size={18} className="text-brand dark:text-accent-400" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">{t('finance.backup_backup_title', 'Back up')}</h3>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
@@ -443,7 +441,7 @@ export const BackupRestoreView: React.FC = () => {
       <div className="card-base overflow-hidden">
         <div className="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <ShieldCheck size={18} className="text-brand dark:text-emerald-400" />
+            <ShieldCheck size={18} className="text-brand dark:text-accent-400" />
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('finance.backup_snapshots', 'Local snapshots')}</h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -472,7 +470,7 @@ export const BackupRestoreView: React.FC = () => {
               {snapshots.map((s, __i) => {
                 const k = snapshotKind(s.fileName);
                 return (
-                  <tr key={s.fileName} className="hover:bg-slate-50/80 dark:hover:bg-[#1a2b34]">
+                  <tr key={s.fileName} className="hover:bg-slate-50/80 dark:hover:bg-night-1a2b34">
 <td className="py-3 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums">{serial(0 + __i + 1)}</td>
                     <td className="px-5 py-2.5 font-mono font-semibold text-slate-900 dark:text-white break-all">{s.fileName}</td>
                     <td className="px-3 py-2.5"><span className={`px-2 py-0.5 rounded text-[10px] font-bold ${k.cls}`}>{k.label}</span></td>
@@ -507,7 +505,7 @@ export const BackupRestoreView: React.FC = () => {
         {/* History */}
         <div className="lg:col-span-2 card-base p-6">
           <div className="flex items-center gap-2 mb-3">
-            <History size={18} className="text-brand dark:text-emerald-400" />
+            <History size={18} className="text-brand dark:text-accent-400" />
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('finance.backup_history', 'Backup history')}</h3>
           </div>
           <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs max-h-[360px] overflow-y-auto">

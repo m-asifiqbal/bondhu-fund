@@ -91,10 +91,10 @@ export const ReportTableView: React.FC<Props> = ({ columns, rows, f, totalLabel 
   const cut = rows.length - shown.length;
   const hasTotals = columns.some(c => c.total) && rows.length > 0;
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-[#22353f] report-table-wrap">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-night-22353f report-table-wrap">
       <table className="w-full text-xs report-table">
         <thead>
-          <tr className="bg-slate-50 dark:bg-[#101b21] text-slate-600 dark:text-slate-300">
+          <tr className="bg-slate-50 dark:bg-night-101b21 text-slate-600 dark:text-slate-300">
             <th className="px-3 py-2.5 text-center font-bold w-12">{f.bn ? 'নং' : 'No.'}</th>
             {columns.map(c => (
               <th key={c.key} className={`px-3 py-2.5 font-bold whitespace-nowrap ${isNumeric(c.kind) ? 'text-right' : 'text-left'}`}>
@@ -103,9 +103,9 @@ export const ReportTableView: React.FC<Props> = ({ columns, rows, f, totalLabel 
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-[#1d2e36]">
+        <tbody className="divide-y divide-slate-100 dark:divide-night-1d2e36">
           {shown.map((r, i) => (
-            <tr key={i} className="hover:bg-slate-50/70 dark:hover:bg-[#1a2b34] text-slate-800 dark:text-slate-200">
+            <tr key={i} className="hover:bg-slate-50/70 dark:hover:bg-night-1a2b34 text-slate-800 dark:text-slate-200">
               <td className="px-3 py-3 text-center text-slate-400 font-semibold tabular-nums">{f.bn ? f.toBanglaDigits(i + 1) : i + 1}</td>
               {columns.map(c => (
                 <td key={c.key}
@@ -118,7 +118,7 @@ export const ReportTableView: React.FC<Props> = ({ columns, rows, f, totalLabel 
         </tbody>
         {cut > 0 && (
           <tfoot>
-            <tr><td colSpan={columns.length + 1} className="px-3 py-3 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#101b21]">
+            <tr><td colSpan={columns.length + 1} className="px-3 py-3 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-night-101b21">
               {f.bn ? `প্রথম ${f.toBanglaDigits(shown.length)}টি সারি দেখানো হচ্ছে, মোট ${f.toBanglaDigits(rows.length)}টি। মোট ও এক্সপোর্টে সব সারি আছে।` : `Showing the first ${shown.length} of ${rows.length} rows. The totals and every export include all ${rows.length} rows.`}{' '}
               <button type="button" onClick={() => setShowAll(true)} className="text-emerald-700 dark:text-emerald-400 font-bold underline">{f.bn ? 'সব সারি দেখান' : 'Show all rows'}</button>
             </td></tr>
@@ -126,7 +126,7 @@ export const ReportTableView: React.FC<Props> = ({ columns, rows, f, totalLabel 
         )}
         {hasTotals && (
           <tfoot>
-            <tr className="bg-emerald-50/70 dark:bg-emerald-950/30 font-black text-slate-900 dark:text-white border-t-2 border-[#0f4a3c]/30">
+            <tr className="bg-accent-50/70 dark:bg-accent-950/30 font-black text-slate-900 dark:text-white border-t-2 border-accent-800/30">
               <td className="px-3 py-2.5" />
               {columns.map((c, i) => (
                 <td key={c.key} className={`px-3 py-2.5 whitespace-nowrap ${isNumeric(c.kind) ? 'text-right tabular-nums' : ''}`}>

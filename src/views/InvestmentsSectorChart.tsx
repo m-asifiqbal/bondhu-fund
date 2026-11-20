@@ -1,4 +1,5 @@
 import React from 'react';
+import { accentHex } from '../theme/themes';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList } from 'recharts';
 
 interface Props {
@@ -17,7 +18,7 @@ const InvestmentsSectorChart: React.FC<Props> = ({ data, axisTick, tooltip, inve
       <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
       <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} tickFormatter={axisTick} width={48} />
       <Tooltip cursor={{ fill: 'rgba(148,163,184,0.12)' }} content={tooltip} />
-      <Bar dataKey="invested" name={investedLabel} fill="#0f4a3c" radius={[6, 6, 0, 0]}>
+      <Bar dataKey="invested" name={investedLabel} fill={accentHex(800)} radius={[6, 6, 0, 0]}>
         <LabelList dataKey="invested" position="top" fontSize={9} fontWeight={600} fill="#64748b" formatter={(v: any) => (Number(v) ? axisTick(Number(v)) : '')} />
       </Bar>
       <Bar dataKey="estimated" name={estimatedLabel} fill="#d97706" radius={[6, 6, 0, 0]}>

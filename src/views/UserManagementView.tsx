@@ -211,7 +211,7 @@ export const UserManagementView: React.FC = () => {
       <div className="card-base overflow-hidden">
         <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Users size={18} className="text-brand dark:text-emerald-400" />
+            <Users size={18} className="text-brand dark:text-accent-400" />
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('admin.directory', 'Users')}</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">{num(users.length)} {t('admin.profiles_count', 'profiles')} · {t('admin.click_to_open', 'Click a user to open their profile')}</p>
@@ -241,7 +241,7 @@ export const UserManagementView: React.FC = () => {
                 onClick={() => openProfile(u.id)}
                 onKeyDown={e => { if (e.key === 'Enter') openProfile(u.id); }}
                 title={t('admin.open_profile', 'Open profile')}
-                className="px-5 py-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 dark:hover:bg-[#1a2b34] transition-colors group focus:outline-none focus-visible:bg-slate-50 dark:focus-visible:bg-[#1a2b34]"
+                className="px-5 py-3.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 dark:hover:bg-night-1a2b34 transition-colors group focus:outline-none focus-visible:bg-slate-50 dark:focus-visible:bg-night-1a2b34"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <UserAvatar user={u} className={`w-11 h-11 rounded-xl ${u.status !== 'Active' ? 'opacity-50 grayscale' : ''}`} textClass="text-sm" />
@@ -279,7 +279,7 @@ export const UserManagementView: React.FC = () => {
                     <>
                       {!u.has_password && <span className="hidden md:inline text-[10px] font-semibold text-amber-600 dark:text-amber-400 mr-1">{t('admin.no_password', 'No password — cannot sign in')}</span>}
                       <button type="button" onClick={stop(() => { setPwTarget(u); setPw1(''); setPw2(''); })}
-                        className="flex items-center gap-1 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-brand dark:text-emerald-400 rounded-lg font-bold border border-slate-200 dark:border-slate-700">
+                        className="flex items-center gap-1 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-brand dark:text-accent-400 rounded-lg font-bold border border-slate-200 dark:border-slate-700">
                         <KeyRound size={13} /> <span className="hidden sm:inline">{t('admin.set_password', 'Set password')}</span>
                       </button>
                       <button type="button" onClick={stop(() => startEdit(u))} title={t('common.edit', 'Edit')} aria-label={t('common.edit', 'Edit')}
@@ -316,7 +316,7 @@ export const UserManagementView: React.FC = () => {
       {/* Activity log */}
       <div className="card-base overflow-hidden">
         <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
-          <History size={18} className="text-brand dark:text-emerald-400" />
+          <History size={18} className="text-brand dark:text-accent-400" />
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('admin.activity_log', 'Activity log')}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">{t('admin.activity_desc', 'Latest 100 changes made in the app.')}</p>
@@ -336,7 +336,7 @@ export const UserManagementView: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {audit.map((a, __i) => (
-                <tr key={a.id} className="hover:bg-slate-50/80 dark:hover:bg-[#1a2b34] align-top">
+                <tr key={a.id} className="hover:bg-slate-50/80 dark:hover:bg-night-1a2b34 align-top">
 <td className="py-3 px-3 text-center text-slate-400 dark:text-slate-500 font-semibold tabular-nums">{serial(0 + __i + 1)}</td>
                   <td className="px-5 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">{stamp(a.at)}</td>
                   <td className="px-3 py-3 font-semibold text-slate-800 dark:text-slate-200">{a.user_name || '—'}</td>

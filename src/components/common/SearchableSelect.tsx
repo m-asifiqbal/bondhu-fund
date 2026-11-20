@@ -138,8 +138,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         onKeyDown={onKey}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full flex items-center gap-2 px-3.5 ${h} text-left bg-white dark:bg-[#101b21] border-[1.5px] rounded-xl font-semibold shadow-sm transition-[border-color,box-shadow] duration-150
-          ${open ? 'border-[#0f6b50] dark:border-emerald-500 ring-[3px] ring-[#0f6b50]/15 dark:ring-emerald-500/20' : 'border-[#a9b7c3] dark:border-[#3a5463] hover:border-[#7f93a3] dark:hover:border-[#52717f]'}
+        className={`w-full flex items-center gap-2 px-3.5 ${h} text-left bg-white dark:bg-night-101b21 border-[1.5px] rounded-xl font-semibold shadow-sm transition-[border-color,box-shadow] duration-150
+          ${open ? 'border-accent-600 dark:border-accent-500 ring-[3px] ring-accent-600/15 dark:ring-accent-500/20' : 'border-[#a9b7c3] dark:border-night-3a5463 hover:border-[#7f93a3] dark:hover:border-[#52717f]'}
           ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} text-slate-900 dark:text-slate-100`}
       >
         {icon && <span className="shrink-0 text-slate-400">{icon}</span>}
@@ -172,11 +172,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         <div
           ref={menuRef}
           onKeyDown={onKey}
-          className="fixed z-[1000] rounded-2xl border border-slate-200 dark:border-[#283d47] bg-white dark:bg-[#132027] shadow-[0_12px_40px_rgba(15,23,42,0.16)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-pop"
+          className="fixed z-[1000] rounded-2xl border border-slate-200 dark:border-night-283d47 bg-white dark:bg-night-132027 shadow-[0_12px_40px_rgba(15,23,42,0.16)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col animate-pop"
           style={{ left: Math.min(pos.left, window.innerWidth - pos.width - 8), width: pos.width, maxHeight: pos.maxH, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
         >
           {showSearch && (
-            <div className="p-2.5 border-b border-slate-100 dark:border-[#22353f]">
+            <div className="p-2.5 border-b border-slate-100 dark:border-night-22353f">
               <div className="relative">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
@@ -184,7 +184,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   placeholder={searchPlaceholder ?? t('common.search_options', 'Search…')}
-                  className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0f1a20] border border-slate-200 dark:border-[#22353f] text-[13px] text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand dark:focus:border-emerald-500"
+                  className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-slate-50 dark:bg-night-0f1a20 border border-slate-200 dark:border-night-22353f text-[13px] text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-brand dark:focus:border-accent-500"
                 />
                 {query && (
                   <button type="button" onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700">
@@ -209,7 +209,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                   onMouseEnter={() => setActive(i)}
                   onClick={() => choose(o)}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-[13px] ${o.disabled ? 'opacity-40 cursor-not-allowed' : ''}
-                    ${i === active ? 'bg-slate-100 dark:bg-[#1b2c34]' : ''} ${isSel ? 'text-brand dark:text-emerald-400 font-bold' : 'text-slate-700 dark:text-slate-200 font-medium'}`}
+                    ${i === active ? 'bg-slate-100 dark:bg-night-1b2c34' : ''} ${isSel ? 'text-brand dark:text-accent-400 font-bold' : 'text-slate-700 dark:text-slate-200 font-medium'}`}
                 >
                   <span className="flex-1 min-w-0">
                     <span className="block truncate">{o.label}</span>

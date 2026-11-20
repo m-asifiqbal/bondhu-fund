@@ -188,7 +188,7 @@ export const MasterDataView: React.FC = () => {
 
           {loadError && <div className="p-4 text-xs text-rose-600 dark:text-rose-400">{loadError}</div>}
 
-          <div className="hidden md:grid grid-cols-2 gap-3 px-4 py-2 bg-slate-50 dark:bg-[#111e24] border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 pr-36">
+          <div className="hidden md:grid grid-cols-2 gap-3 px-4 py-2 bg-slate-50 dark:bg-night-111e24 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 pr-36">
             <span>{t('finance.master_name_en', 'Name (English)')}</span>
             <span>{t('finance.master_name_bn', 'Name (Bangla)')}</span>
           </div>
@@ -198,7 +198,7 @@ export const MasterDataView: React.FC = () => {
               const editing = editId === item.id;
               const busy = busyId === item.id;
               return (
-                <div key={item.id} className={`p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-[#1a2b34] transition-colors ${item.is_active ? '' : 'opacity-70'}`}>
+                <div key={item.id} className={`p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-night-1a2b34 transition-colors ${item.is_active ? '' : 'opacity-70'}`}>
                   {editing ? (
                     <form
                       className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2"
@@ -256,7 +256,7 @@ export const MasterDataView: React.FC = () => {
                           aria-checked={!!item.is_active}
                           aria-label={item.is_active ? t('finance.master_deactivate', 'Deactivate') : t('finance.master_activate', 'Activate')}
                           title={item.is_active ? t('finance.master_deactivate', 'Deactivate') : t('finance.master_activate', 'Activate')}
-                          className={`relative w-9 h-5 rounded-full transition-colors mr-1 disabled:opacity-50 ${item.is_active ? 'bg-brand dark:bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'}`}
+                          className={`relative w-9 h-5 rounded-full transition-colors mr-1 disabled:opacity-50 ${item.is_active ? 'bg-brand dark:bg-accent-600' : 'bg-slate-300 dark:bg-slate-700'}`}
                         >
                           <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${item.is_active ? 'translate-x-4' : ''}`} />
                         </button>

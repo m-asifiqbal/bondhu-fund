@@ -26,7 +26,7 @@ interface ModalProps {
 
 const WIDTH = { sm: 'max-w-[520px]', md: 'max-w-[640px]', lg: 'max-w-[880px]', xl: 'max-w-[1080px]' };
 const TONE: Record<ModalTone, string> = {
-  brand: 'bg-emerald-50 text-[#0f6b50] border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-900/60',
+  brand: 'bg-accent-50 text-accent-600 border-accent-200 dark:bg-accent-950/50 dark:text-accent-400 dark:border-accent-900/60',
   danger: 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-900/60',
   warning: 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-900/60',
 };
@@ -105,7 +105,7 @@ export const Modal: React.FC<ModalProps> = (props) => {
         ) : (
           <>
             {(title || icon) && (
-              <div className={`flex gap-4 px-7 pt-5 pb-4 border-b border-slate-200 dark:border-[#22353f] ${subtitle ? 'items-start' : 'items-center'}`}>
+              <div className={`flex gap-4 px-7 pt-5 pb-4 border-b border-slate-200 dark:border-night-22353f ${subtitle ? 'items-start' : 'items-center'}`}>
                 {iconTile(TONE.brand)}
                 <div className="flex-1 min-w-0">
                   <h2 className="text-lg font-extrabold text-slate-900 dark:text-white leading-tight">{title}</h2>
@@ -118,7 +118,7 @@ export const Modal: React.FC<ModalProps> = (props) => {
           </>
         )}
         {footer && (
-          <div className={`modal-footer ${tone ? "modal-footer-confirm " : ""}px-7 py-3.5 border-t border-slate-200 dark:border-[#22353f] flex flex-wrap items-center justify-end gap-3 bg-slate-50/70 dark:bg-[#0f1a20]/70 rounded-b-[1.1875rem]`}>{footer}</div>
+          <div className={`modal-footer ${tone ? "modal-footer-confirm " : ""}px-7 py-3.5 border-t border-slate-200 dark:border-night-22353f flex flex-wrap items-center justify-end gap-3 bg-slate-50/70 dark:bg-night-0f1a20/70 rounded-b-[1.1875rem]`}>{footer}</div>
         )}
       </div>
     </div>,

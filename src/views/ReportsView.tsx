@@ -318,7 +318,7 @@ export const ReportsView: React.FC = () => {
   const toneCls = (tone?: string) =>
     tone === 'good' ? 'text-emerald-700 dark:text-emerald-400'
       : tone === 'bad' ? 'text-rose-600 dark:text-rose-400'
-        : tone === 'brand' ? 'text-[#0f4a3c] dark:text-emerald-300'
+        : tone === 'brand' ? 'text-accent-800 dark:text-accent-300'
           : 'text-slate-900 dark:text-white';
 
   const hasRows = !!data && (data.rows.length > 0 || extraTables.length > 0);
@@ -329,7 +329,7 @@ export const ReportsView: React.FC = () => {
       <div className="no-print flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <FileSpreadsheet size={24} className="text-[#0f4a3c] dark:text-emerald-400" />
+            <FileSpreadsheet size={24} className="text-accent-800 dark:text-accent-400" />
             <span>{t('nav.reports', 'Reports & Export')}</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -358,11 +358,11 @@ export const ReportsView: React.FC = () => {
           return (
             <button key={r.id} onClick={() => changeReport(r.id)}
               className={`text-left p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${active
-                ? 'bg-[#0f4a3c] border-[#0f4a3c] text-white shadow-md dark:bg-emerald-800 dark:border-emerald-700'
-                : 'card-base hover:border-[#0f4a3c]/50 dark:hover:border-emerald-700'}`}>
+                ? 'bg-accent-800 border-accent-800 text-white shadow-md dark:bg-accent-800 dark:border-accent-700'
+                : 'card-base hover:border-accent-800/50 dark:hover:border-accent-700'}`}>
               <div className={`w-9 h-9 shrink-0 rounded-xl flex items-center justify-center border ${active
                 ? 'bg-white/15 border-white/20 text-white'
-                : 'bg-emerald-50 dark:bg-emerald-950 text-[#0f4a3c] dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'}`}>
+                : 'bg-accent-50 dark:bg-accent-950 text-accent-800 dark:text-accent-400 border-accent-200 dark:border-accent-800'}`}>
                 <Icon size={17} />
               </div>
               <div className="min-w-0">
@@ -384,8 +384,8 @@ export const ReportsView: React.FC = () => {
                 {PRESETS.map(p => (
                   <button key={p.id} onClick={() => applyPreset(p.id)}
                     className={`px-2.5 py-2 rounded-lg text-[11px] font-bold border whitespace-nowrap ${preset === p.id
-                      ? 'bg-[#0f4a3c] text-white border-[#0f4a3c] dark:bg-emerald-700 dark:border-emerald-700'
-                      : 'bg-white dark:bg-[#101b21] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-[#283d47] hover:border-[#0f4a3c]'}`}>
+                      ? 'bg-accent-800 text-white border-accent-800 dark:bg-accent-700 dark:border-accent-700'
+                      : 'bg-white dark:bg-night-101b21 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-night-283d47 hover:border-accent-800'}`}>
                     {t(`reports.preset_${p.id}`, p.en)}
                   </button>
                 ))}
@@ -439,8 +439,8 @@ export const ReportsView: React.FC = () => {
                   {data.columns.map(c => {
                     const on = shownColumns.some(s => s.key === c.key);
                     return (
-                      <label key={c.key} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-[#1a2b34] cursor-pointer text-xs text-slate-700 dark:text-slate-200">
-                        <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center ${on ? 'bg-[#0f4a3c] border-[#0f4a3c] text-white' : 'border-slate-300 dark:border-slate-600'}`}>
+                      <label key={c.key} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-night-1a2b34 cursor-pointer text-xs text-slate-700 dark:text-slate-200">
+                        <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center ${on ? 'bg-accent-800 border-accent-800 text-white' : 'border-slate-300 dark:border-slate-600'}`}>
                           {on && <Check size={11} />}
                         </span>
                         <input type="checkbox" className="hidden" checked={on} onChange={() => toggleCol(c.key)} />
@@ -461,13 +461,13 @@ export const ReportsView: React.FC = () => {
 
       {/* Preview (this is what prints to PDF) */}
       <div id="report-print-area" className="card-base p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-[#22353f] pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-night-22353f pb-4">
           <div className="flex items-start gap-3 min-w-0">
             {settings?.org_logo && (
-              <img src={settings.org_logo} alt="" className="w-10 h-10 rounded-lg object-contain shrink-0 border border-slate-200 dark:border-[#22353f] bg-white" />
+              <img src={settings.org_logo} alt="" className="w-10 h-10 rounded-lg object-contain shrink-0 border border-slate-200 dark:border-night-22353f bg-white" />
             )}
             <div className="min-w-0">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#0f4a3c] dark:text-emerald-400">{orgName}</div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-accent-800 dark:text-accent-400">{orgName}</div>
               <h2 className="text-lg font-black text-slate-900 dark:text-white">{title}</h2>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t('reports.period', 'Period')}: <span className="font-semibold text-slate-700 dark:text-slate-200">
@@ -479,13 +479,13 @@ export const ReportsView: React.FC = () => {
           <div className="text-right text-[11px] text-slate-500 dark:text-slate-400">
             <div>{t('reports.generated', 'Generated')}: <span className="font-semibold">{formatDate(generatedAt)}</span></div>
             {data && <div>{t('reports.records', 'Records')}: <span className="font-semibold">{num(data.rows.length)}</span></div>}
-            {loading && <div className="no-print flex items-center justify-end gap-1 mt-1 text-[#0f4a3c] dark:text-emerald-400"><RefreshCw size={11} className="animate-spin" /> {t('reports.updating', 'Updating…')}</div>}
+            {loading && <div className="no-print flex items-center justify-end gap-1 mt-1 text-accent-800 dark:text-accent-400"><RefreshCw size={11} className="animate-spin" /> {t('reports.updating', 'Updating…')}</div>}
           </div>
         </div>
 
         {loading && !data ? (
           <div className="py-16 flex flex-col items-center gap-2 text-slate-500 dark:text-slate-400 text-xs">
-            <Loader2 size={24} className="animate-spin text-[#0f4a3c] dark:text-emerald-400" />
+            <Loader2 size={24} className="animate-spin text-accent-800 dark:text-accent-400" />
             {t('reports.loading', 'Preparing report…')}
           </div>
         ) : def.scope === 'member' && !memberId ? (
@@ -497,7 +497,7 @@ export const ReportsView: React.FC = () => {
             {/* Summary */}
             <div className="kpi-zoom grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 report-summary">
               {data.summary.map((s, i) => (
-                <div key={i} className={`rounded-xl border border-slate-200 dark:border-[#22353f] bg-slate-50/60 dark:bg-[#101b21] px-3.5 py-2.5 min-w-0 accent-${["purple","green","rose","blue","amber","teal"][i % 6]}`}>
+                <div key={i} className={`rounded-xl border border-slate-200 dark:border-night-22353f bg-slate-50/60 dark:bg-night-101b21 px-3.5 py-2.5 min-w-0 accent-${["purple","green","rose","blue","amber","teal"][i % 6]}`}>
                   <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{bn ? s.bn : s.label}</div>
                   <div className={`text-sm font-black mt-0.5 tabular-nums break-words ${toneCls(s.tone)}`}>
                     {s.kind ? formatCell(s.value, s.kind, fmt) : String(s.value)}
@@ -539,7 +539,7 @@ const EmptyState: React.FC<{ icon: React.ElementType; text: string; tone?: 'bad'
   <div className="py-14 flex flex-col items-center text-center gap-2">
     <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${tone === 'bad'
       ? 'bg-rose-50 text-rose-500 dark:bg-rose-950/40'
-      : 'bg-emerald-50 text-[#0f4a3c] dark:bg-emerald-950/40 dark:text-emerald-400'}`}>
+      : 'bg-accent-50 text-accent-800 dark:bg-accent-950/40 dark:text-accent-400'}`}>
       <Icon size={22} />
     </div>
     <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">{text}</p>

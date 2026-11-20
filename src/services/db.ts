@@ -10,7 +10,7 @@ import type {
   Member, CollectionRecord, Investment, Expense, AppUser, MasterCategory, BackupRecord,
   OverviewMetrics, AppSettings, AppNotification, OverviewData, MemberStats, CollectionStats,
   LedgerRow, AuditEntry, InvestmentReturn, ReturnsSummary, SettlementPreview, MemberSettlement, SnapshotFile, AppInfo, MemberStatement, UserProfile, ImportOptions, ImportPreview, ImportResult, SessionInfo, HealthReport,
-  InvestmentReview, ReviewDecision, FineRegister, FundBooks, UserAccess, LicenseView, LicenseRecord, LicensePayment, LicenseUser, LicenseAdminState, GoogleStatus, SyncResult, RemoteCheck, DriveBackupItem, Loan, LoanDetail, LoanSummary, LoanPreview, LoanInput, LoanRepaymentQuote, GuarantorCheck, LoanApplication, LoanApplicationDetail,
+  InvestmentReview, ReviewDecision, FineRegister, FundBooks, UserAccess, LicenseView, LicenseRecord, LicensePayment, LicenseUser, LicenseAdminState, GoogleStatus, GoogleProgress, SyncResult, RemoteCheck, DriveBackupItem, Loan, LoanDetail, LoanSummary, LoanPreview, LoanInput, LoanRepaymentQuote, GuarantorCheck, LoanApplication, LoanApplicationDetail,
 } from '../types';
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -44,6 +44,7 @@ interface ElectronAPI {
   googleCall: (method: string, args: unknown[]) => Promise<Result<any>>;
   licenseCall: (method: string, args: unknown[]) => Promise<Result<any>>;
   onLicenseChanged: (cb: () => void) => () => void;
+  onGoogleProgress: (cb: (p: GoogleProgress) => void) => () => void;
   exportConsentPaper: (v: unknown) => Promise<Result<{ canceled: boolean; filePath?: string }>>;
   uploadLoanConsent: (kind: 'application' | 'loan', id: number) => Promise<Result<{ canceled: boolean; name?: string }>>;
   openLoanConsent: (kind: 'application' | 'loan', id: number) => Promise<Result<boolean>>;
@@ -333,6 +334,8 @@ export const licenseActivate = (pin: string, username?: string) => lic<LicenseVi
 export const licenseCheck = () => lic<LicenseView>('check');
 /** A user signing in for the first time under a customer licence is counted against its user limit (online, no PIN). */
 export const licenseRegisterUser = (username: string) => lic<LicenseView>('register', username);
+/** live progress of a Google sync, backup or restore (events from the main process) */
+export const onGoogleProgress = (cb: (p: GoogleProgress) => void): (() => void) => (window.electronAPI?.onGoogleProgress ? window.electronAPI.onGoogleProgress(cb) : () => undefined);
 export const onLicenseChanged = (cb: () => void): (() => void) => (window.electronAPI?.onLicenseChanged ? window.electronAPI.onLicenseChanged(cb) : () => undefined);
 /** iqbal_labs only: the License Control panel. */
 export const licenseAdminState = () => lic<LicenseAdminState>('adminState');
@@ -362,7 +365,7 @@ export const googleDisconnect = () => google<boolean>('disconnect');
 /** Looks at Google Drive (changes nothing): is there newer data? */
 export const googleCheck = () => google<RemoteCheck>('check');
 /** Two-way sync. resolve = which side to keep when both changed; pin = the sync PIN of an encrypted cloud copy. */
-export const googleSync = (opts?: { resolve?: 'local' | 'remote'; pin?: string }) => google<SyncResult>('sync', opts || {});
+export const googleSync = (opts?: { resolve?: 'local' | 'remote' | 'merge'; pin?: string }) => google<SyncResult>('sync', opts || {});
 export const googleSetAuto = (on: boolean) => google<boolean>('setAuto', on);
 export const googleSetPremium = (on: boolean) => google<boolean>('setPremium', on);
 export const googleSetEncryption = (enabled: boolean, pin?: string) => google<boolean>('setEncryption', enabled, pin);

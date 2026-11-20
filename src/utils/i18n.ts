@@ -162,7 +162,8 @@ import googleDict from '../locales/google';
 import licenseDict from '../locales/license';
 import reviewDict from '../locales/review';
 import finesDict from '../locales/fines';
-Object.assign(translations, commonDict, shellDict, membersDict, financeDict, reportsDict, adminDict, returnsDict, loansDict, accessDict, googleDict, licenseDict, reviewDict, finesDict);
+import themeDict from '../locales/theme';
+Object.assign(translations, commonDict, shellDict, membersDict, financeDict, reportsDict, adminDict, returnsDict, loansDict, accessDict, googleDict, licenseDict, reviewDict, finesDict, themeDict);
 /** Serial number for table rows: Bangla digits when the interface language is Bangla. */
 export const serial = (n: number): string =>
   (typeof document !== 'undefined' && document.documentElement.lang === 'bn') ? toBanglaDigits(n) : String(n);

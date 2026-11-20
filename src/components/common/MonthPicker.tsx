@@ -125,17 +125,17 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-2 bg-white border-[1.5px] rounded-xl font-bold transition-[border-color,box-shadow] duration-150 shadow-sm ${
-          variant === 'field' ? 'w-full h-11 px-3.5 text-[13px] font-semibold dark:bg-[#101b21]' : 'h-10 px-3.5 text-xs dark:bg-[#16252d]'
+          variant === 'field' ? 'w-full h-11 px-3.5 text-[13px] font-semibold dark:bg-night-101b21' : 'h-10 px-3.5 text-xs dark:bg-night-16252d'
         } ${
           isOpen
-            ? 'border-[#0f6b50] dark:border-emerald-500 ring-[3px] ring-[#0f6b50]/15 text-slate-900 dark:text-white'
-            : 'border-[#a9b7c3] dark:border-[#3a5463] text-slate-700 dark:text-slate-200 hover:border-[#7f93a3] dark:hover:border-[#52717f]'
+            ? 'border-accent-600 dark:border-accent-500 ring-[3px] ring-accent-600/15 text-slate-900 dark:text-white'
+            : 'border-[#a9b7c3] dark:border-night-3a5463 text-slate-700 dark:text-slate-200 hover:border-[#7f93a3] dark:hover:border-[#52717f]'
         }`}
         title={t('monthpicker.select', 'Select month')}
         aria-label={t('monthpicker.select', 'Select month')}
         aria-expanded={isOpen}
       >
-        <Calendar size={14} className="text-[#0f4a3c] dark:text-emerald-400 shrink-0" />
+        <Calendar size={14} className="text-accent-800 dark:text-accent-400 shrink-0" />
         <span className={variant === 'field' ? 'flex-1 text-left text-slate-900 dark:text-slate-100' : 'font-bold'}>{displayLabel()}</span>
         <span className={`text-[10px] text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} aria-hidden>▾</span>
       </button>
@@ -145,7 +145,7 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({
         <div
           className={`absolute ${
             align === 'right' ? 'right-0' : 'left-0'
-          } top-full mt-2 w-72 bg-white dark:bg-[#14232b] border border-slate-200 dark:border-[#283e4a] rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100 select-none`}
+          } top-full mt-2 w-72 bg-white dark:bg-night-14232b border border-slate-200 dark:border-night-283e4a rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-100 select-none`}
         >
           {/* Popover Header: Year Navigator */}
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -195,7 +195,7 @@ export const MonthPicker: React.FC<MonthPickerProps> = ({
                   onClick={() => handleSelectMonth(idx)}
                   className={`py-2 px-1 text-xs leading-snug rounded-xl font-bold transition-all relative text-center ${
                     isSelected
-                      ? 'bg-slate-900 dark:bg-emerald-600 text-white shadow-md'
+                      ? 'bg-slate-900 dark:bg-accent-600 text-white shadow-md'
                       : isCurrentMonthNow
                       ? 'border border-emerald-500/50 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 font-extrabold'
                       : 'hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200'

@@ -57,13 +57,13 @@ export const DownloadMenu: React.FC<Props> = ({ onPick, label, title, busy, clas
       </button>
       {pos && createPortal(
         <div data-download-menu role="menu" style={{ position: 'fixed', top: pos.top, right: pos.right }}
-          className="z-[1000] min-w-[11.5rem] rounded-2xl border border-slate-200 dark:border-[#283d47] bg-white dark:bg-[#132027] shadow-[0_12px_40px_rgba(15,23,42,0.18)] p-1.5 animate-pop">
+          className="z-[1000] min-w-[11.5rem] rounded-2xl border border-slate-200 dark:border-night-283d47 bg-white dark:bg-night-132027 shadow-[0_12px_40px_rgba(15,23,42,0.18)] p-1.5 animate-pop">
           <button type="button" role="menuitem" onClick={pick('pdf')}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-[#0f6b50] dark:hover:text-emerald-300 transition-colors">
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-accent-50 dark:hover:bg-accent-950/40 hover:text-accent-600 dark:hover:text-accent-300 transition-colors">
             <FileText size={16} className="text-rose-500" /><span>{t('dl.pdf', 'PDF document')}</span>
           </button>
           <button type="button" role="menuitem" onClick={pick('xlsx')}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-[#0f6b50] dark:hover:text-emerald-300 transition-colors">
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-accent-50 dark:hover:bg-accent-950/40 hover:text-accent-600 dark:hover:text-accent-300 transition-colors">
             <FileSpreadsheet size={16} className="text-emerald-600" /><span>{t('dl.xlsx', 'Excel workbook')}</span>
           </button>
         </div>, document.body)}

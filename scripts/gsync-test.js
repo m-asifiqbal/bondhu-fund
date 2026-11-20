@@ -110,13 +110,15 @@ function newAuth(fake, over = {}) {
       docs: () => store.consentFiles().filter(f => fs.existsSync(f.file)).map(f => ({ name: path.basename(f.file), sha256: f.sha256, size: f.size, read: () => fs.readFileSync(f.file) })),
       hasDoc: n => fs.existsSync(path.join(docsDir, n)), saveDoc: (n, b) => fs.writeFileSync(path.join(docsDir, n), b),
       afterPull: () => store.rebaseConsentFiles(docsDir),
+      exportRecords: () => store.exportRecords(), mergeRecords: r => store.mergeRecords(r), countsOfBytes: b => store.countsOfBytes(b),
     };
+    const events = [];
     fake.state.nextEmail = email;
     const { auth } = newAuth(fake); await auth.signIn();
     const drive = new G.GoogleDrive(auth, fetch, fake.endpoints);
-    const engine = new S.SyncEngine(drive, local, stateStore, vault, cx, () => auth.account()?.email || null, retry);
+    const engine = new S.SyncEngine(drive, local, stateStore, vault, cx, () => auth.account()?.email || null, retry, p => events.push(p));
     store.setChangeHook(() => engine.markDirty());
-    return { name, dir, store, A: store.api, engine, auth, drive, docsDir, vault, getState: () => st, snapshots: () => fs.readdirSync(dir).filter(f => f.startsWith('safety-')), stateStore };
+    return { name, dir, store, A: store.api, events, engine, auth, drive, docsDir, vault, getState: () => st, snapshots: () => fs.readdirSync(dir).filter(f => f.startsWith('safety-')), stateStore };
   }
   let nid = 1990777700000;
   const addMember = (pc, name, bal = 10000) => pc.A.addMember({ name, nid: String(++nid), opening_balance: bal, join_date: '2025-01-01', monthly_due: 500 });
@@ -279,6 +281,127 @@ function newAuth(fake, over = {}) {
   await A.engine.deleteBackup(list[0].id);
   ok((await A.engine.listBackups()).length === S.KEEP_BACKUPS - 1, 'a Drive backup can be deleted');
   ok(fake.fileNames().includes('bondhu-sync-head.json'), 'backups never touch the sync files');
+
+  // ---- rule: an EMPTY computer never overwrites Google Drive; the data is brought back instead -------------------------
+  {
+    for (const e of ['e1@example.com', 'e2@example.com', 'e3@example.com', 'e4@example.com', 'e5@example.com', 'e6@example.com']) fake.state.accounts[e] = { name: e, picture: '' };
+    const X = await makePc('PC-X', 'e1@example.com'), Y = await makePc('PC-Y', 'e1@example.com');
+    const xa = addMember(X, 'Safe Alpha', 40000), xb = addMember(X, 'Safe Beta', 25000);
+    X.A.recordPayment({ member_id: xa, payment_month: '2025-02', payment_date: '2025-02-05', contribution_amount: 500, late_fee: 0, payment_method: 'Cash' });
+    ok((await X.engine.syncNow()).status === 'pushed', 'EMPTY-SAFE: the first computer uploads its data');
+    const rev1 = (await X.engine.readHead()).revision;
+    r = await Y.engine.syncNow();
+    ok(r.status === 'pulled' && memberNames(Y).includes('Safe Alpha'), 'EMPTY-SAFE: a new computer with no data gets the data from Google Drive');
+
+    // the user deletes all data on PC-Y (this marks it as "changed") and presses Sync: it must NOT upload the emptiness
+    Y.A.resetDatabase(true);
+    ok(Y.getState().dirty && memberNames(Y) === '', 'EMPTY-SAFE: after "clear all data" this computer has nothing and is marked as changed');
+    r = await Y.engine.syncNow({ pushOnly: true });
+    ok(r.status === 'up-to-date' && (await X.engine.readHead()).revision === rev1, 'EMPTY-SAFE: the background upload does nothing with an empty computer (Google Drive is untouched)');
+    r = await Y.engine.syncNow();
+    ok(r.status === 'pulled' && r.replaced && memberNames(Y).includes('Safe Alpha') && memberNames(Y).includes('Safe Beta'), 'EMPTY-SAFE: pressing Sync on an empty computer RESTORES the data instead of uploading nothing');
+    const hd = await X.engine.readHead();
+    ok(hd.revision === rev1 && hd.counts.members === 2, 'EMPTY-SAFE: Google Drive still holds the same revision with both members');
+
+    // the same when the database file was simply deleted but the sync state remained (it says "in sync, changed")
+    Y.store.resetDatabase ? Y.A.resetDatabase(true) : null;
+    r = await Y.engine.syncNow({ resolve: 'local' });
+    ok(r.status !== 'pushed' && (await X.engine.readHead()).revision === rev1, 'EMPTY-SAFE: even "keep this computer\'s data" cannot upload an empty computer');
+    r = await Y.engine.syncNow();
+    ok(memberNames(Y).includes('Safe Alpha'), 'EMPTY-SAFE: and the next sync brings the data back');
+
+    // nothing on either side: it behaves like a new program
+    const Z = await makePc('PC-Z', 'e2@example.com');
+    r = await Z.engine.syncNow();
+    ok(r.status === 'nothing' && !Z.events.some(e => e.stage === 'upload'), 'EMPTY-SAFE: nothing here and nothing in Google Drive: nothing happens (a new program)');
+    // data here, nothing in Google Drive: it is uploaded
+    addMember(Z, 'First Ever', 1000);
+    ok((await Z.engine.syncNow()).status === 'pushed', 'EMPTY-SAFE: data here and none in Google Drive: it is uploaded');
+
+    // ---- the newest copy in Drive is EMPTY (an earlier mistake), but an earlier copy still has the data: it is found and restored
+    const P = await makePc('PC-P', 'e3@example.com');
+    const pa = addMember(P, 'Recover Alpha', 30000); addMember(P, 'Recover Beta', 20000);
+    await P.engine.syncNow();                                        // revision 1 holds the data
+    const emptyDb = (() => { const e = P.store.exportBytes(); return e; })();
+    const head1 = await P.engine.readHead();
+    P.A.resetDatabase(true); const emptyBytes = P.store.exportBytes();   // an empty database, as the old bug would have uploaded
+    const gz = require('zlib').gzipSync(emptyBytes);
+    const emptySnap = await P.drive.create('bondhu-snap-000002-aaaaaa.bfsnap', gz, { kind: 'snap', rev: '2', enc: '0', at: new Date().toISOString() });
+    const headFile = (await P.drive.list({ name: 'bondhu-sync-head.json' }))[0];
+    await P.drive.update(headFile.id, Buffer.from(JSON.stringify({ ...head1, revision: 2, snapshotId: emptySnap.id, snapshotName: emptySnap.name, snapshotSha: crypto.createHash('sha256').update(gz).digest('hex'), counts: { members: 0, collections: 0, expenses: 0, investments: 0, loans: 0, drafts: 0, users: 2 } })));
+    const Q = await makePc('PC-Q', 'e3@example.com');
+    r = await Q.engine.syncNow();
+    ok(r.status === 'pulled' && r.restoredFrom && memberNames(Q).includes('Recover Alpha') && memberNames(Q).includes('Recover Beta'), 'EARLIER COPY: the newest copy was empty, so the newest earlier copy that has data was restored');
+    ok(Q.getState().dirty, 'EARLIER COPY: the restored data is marked to be uploaded as the current copy');
+    r = await Q.engine.syncNow();
+    ok(r.status === 'pushed' && (await Q.engine.readHead()).counts.members === 2, 'EARLIER COPY: the next sync makes it the current copy again (Google Drive has data once more)');
+  }
+
+  // ---- combine: the previous copy comes back AND what is new on this computer is added to it ---------------------------
+  {
+    const A1 = await makePc('PC-M-A', 'e4@example.com');
+    const sharedNid = String(++nid);
+    const alpha = A1.A.addMember({ name: 'Merge Alpha', nid: sharedNid, opening_balance: 10000, join_date: '2025-01-01', monthly_due: 500 });
+    const beta = addMember(A1, 'Merge Beta', 20000);
+    A1.A.recordPayment({ member_id: alpha, payment_month: '2025-02', payment_date: '2025-02-05', contribution_amount: 500, late_fee: 0, payment_method: 'Cash' });
+    ok((await A1.engine.syncNow()).status === 'pushed', 'COMBINE: the first computer uploads its data');
+    const revA = (await A1.engine.readHead()).revision;
+
+    // a reinstalled computer: a few NEW records, one person who is also in Google Drive, one payment that differs
+    const M = await makePc('PC-M', 'e4@example.com');
+    const mAlpha = M.A.addMember({ name: 'Merge Alpha', nid: sharedNid, opening_balance: 10000, join_date: '2025-01-01', monthly_due: 500 });
+    const gamma = addMember(M, 'Merge Gamma', 5000);
+    M.A.recordPayment({ member_id: mAlpha, payment_month: '2025-02', payment_date: '2025-02-06', contribution_amount: 700, late_fee: 0, payment_method: 'Cash' });   // same month, different figure
+    M.A.recordPayment({ member_id: mAlpha, payment_month: '2025-03', payment_date: '2025-03-05', contribution_amount: 500, late_fee: 0, payment_method: 'Cash' });   // new month
+    M.A.recordPayment({ member_id: gamma, payment_month: '2025-02', payment_date: '2025-02-05', contribution_amount: 300, late_fee: 0, payment_method: 'Cash' });
+    M.A.addExpense({ allow_overdraft: true, title: 'Rent', category: 'Meetup & Events', amount: 250, expense_date: '2025-04-01', payee: 'Hall', receipt_ref: 'R1' });
+    r = await M.engine.syncNow();
+    ok(r.status === 'conflict' && r.conflict.remote.counts.members === 2 && r.conflict.local.counts.members === 2, 'COMBINE: two computers with different data are never mixed silently: the user is asked');
+    r = await M.engine.syncNow({ resolve: 'merge' });
+    ok(r.status === 'merged' && r.replaced && r.merge.members === 1 && r.merge.payments === 2 && r.merge.expenses === 1 && r.merge.kept === 1, `COMBINE: restored and added 1 member, 2 payments, 1 expense; the same person was not duplicated and the differing month kept Google Drive's figure (${JSON.stringify(r.merge)})`);
+    ok(memberNames(M) === 'Merge Alpha,Merge Beta,Merge Gamma', 'COMBINE: this computer now has the old members and the new one: ' + memberNames(M));
+    const alphaHist = M.A.getMemberHistory(M.A.getMembers('Merge Alpha', 'All', 1, 5).members[0].id);
+    ok(alphaHist.length === 2 && alphaHist.find(h => h.payment_month === '2025-02').total_amount === 500 && alphaHist.find(h => h.payment_month === '2025-03'), 'COMBINE: Alpha has the old payment (Google Drive figure 500, not 700) plus the new month');
+    const headM = await M.engine.readHead();
+    ok(headM.revision === revA + 1 && headM.counts.members === 3, 'COMBINE: the result was uploaded as the new current copy (revision ' + headM.revision + ', 3 members)');
+    ok(M.snapshots().some(f => f.includes('PreMerge')), 'COMBINE: a safety copy of this computer\'s own data was saved first');
+    ok(M.A.checkAccountingHealth().fails === 0 && M.A.getFundBooks().balanced, 'COMBINE: the accounting health check has no failure and the books balance');
+    const N = await makePc('PC-M-N', 'e4@example.com');
+    r = await N.engine.syncNow();
+    ok(r.status === 'pulled' && memberNames(N) === 'Merge Alpha,Merge Beta,Merge Gamma', 'COMBINE: a third computer receives the combined data');
+    // nothing new here: the outcome is simply the restored copy
+    const M2 = await makePc('PC-M2', 'e4@example.com');
+    M2.A.addMember({ name: 'Merge Alpha', nid: sharedNid, opening_balance: 10000, join_date: '2025-01-01', monthly_due: 500 });
+    const before = (await M2.engine.readHead()).revision;
+    r = await M2.engine.syncNow({ resolve: 'merge' });
+    ok(r.status === 'pulled' && r.merge.members + r.merge.payments + r.merge.expenses === 0 && (await M2.engine.readHead()).revision === before && memberNames(M2).includes('Merge Gamma'), 'COMBINE: when this computer has nothing new, the previous data is simply restored and nothing is uploaded');
+  }
+
+  // ---- the screen is told how far a sync has got -------------------------------------------------------------------------
+  {
+    fake.state.accounts['p1@example.com'] = { name: 'p1', picture: '' };
+    const U = await makePc('PC-U', 'p1@example.com'), V = await makePc('PC-V', 'p1@example.com');
+    addMember(U, 'Progress One', 9000); addMember(U, 'Progress Two', 8000);
+    await U.engine.syncNow();
+    const ev = U.events;
+    const stages = [...new Set(ev.map(e => e.stage))];
+    ok(['check', 'prepare', 'upload', 'finish', 'cleanup', 'done'].every(s => stages.includes(s)), 'PROGRESS: an upload reports every step: ' + stages.join(' > '));
+    ok(ev.every((e, i) => i === 0 || e.pct >= ev[i - 1].pct || e.stage === 'retry'), 'PROGRESS: the bar only ever moves forward');
+    ok(ev[ev.length - 1].stage === 'done' && ev[ev.length - 1].pct === 100 && ev[ev.length - 1].done && ev.every(e => e.flow === 'sync'), 'PROGRESS: it ends with "done" at 100 %');
+    await V.engine.syncNow();
+    const dl = V.events.filter(e => e.stage === 'download');
+    ok(V.events.some(e => e.stage === 'verify') && V.events.some(e => e.stage === 'restore') && V.events[V.events.length - 1].done, 'PROGRESS: a restore reports download, check and restoring steps');
+    ok(dl.length >= 1 && dl.every(e => e.pct >= 10 && e.pct <= 60), 'PROGRESS: the download step moves between 10 and 60 % ' + (dl[0] ? `(${dl[0].detail || ''})` : ''));
+    // a backup file
+    U.events.length = 0;
+    await U.engine.uploadBackup(Buffer.from('progress-backup'), { device: 'PC-U', encrypted: false });
+    ok(U.events.length >= 3 && U.events.every(e => e.flow === 'backup') && U.events[U.events.length - 1].done, 'PROGRESS: a Drive backup reports its own steps (flow "backup") and ends done');
+    // a failure
+    U.events.length = 0; fake.state.failNext = 1000; addMember(U, 'Progress Three', 1);
+    await rejects(() => U.engine.syncNow(), /./, 'PROGRESS: a failing sync still ends');
+    ok(U.events[U.events.length - 1].stage === 'error' && U.events[U.events.length - 1].done && U.events[U.events.length - 1].error, 'PROGRESS: and tells the screen it failed, with the reason');
+    fake.state.failNext = 0;
+  }
 
   // ---- rule: Google sync is a premium feature that only iqbal_labs switches on or off ------------------------------------
   {

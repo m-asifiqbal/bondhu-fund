@@ -10,6 +10,7 @@ import { SVGRenderer } from 'echarts/renderers';
 import type { EChartsCoreOption } from 'echarts/core';
 import { Table2, BarChart3 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { seqRamp } from '../../theme/themes';
 
 echarts.use([
   BarChart, LineChart, PieChart, HeatmapChart,
@@ -53,14 +54,14 @@ export function chartTheme(dark: boolean): ChartTheme {
     tooltipBorder: dark ? '#2c4250' : '#e2e8f0',
     cat: dark ? CATEGORICAL.dark : CATEGORICAL.light,
     status: dark ? STATUS.dark : STATUS.light,
-    seq: dark ? SEQUENTIAL.dark : SEQUENTIAL.light,
+    seq: seqRamp(dark),
   };
 }
 
 /** Shared option fragments so every chart reads as one system. */
 export function baseOption(th: ChartTheme): EChartsCoreOption {
   return {
-    animationDuration: 500,
+    animationDuration: 700, animationEasing: 'cubicOut', animationDurationUpdate: 380, animationEasingUpdate: 'cubicInOut',
     textStyle: { fontFamily: 'Inter, "Segoe UI", system-ui, sans-serif', color: th.text },
     tooltip: {
       backgroundColor: th.tooltipBg,
@@ -160,7 +161,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({ title, subtitle, icon, act
     <section className={`card-base p-5 flex flex-col min-w-0 ${className}`}>
       <header className={`flex items-start justify-between gap-3 ${roomy ? 'mb-6' : 'mb-3'}`}>
         <div className="flex items-start gap-2.5 min-w-0">
-          {icon && <div className="mt-0.5 w-8 h-8 shrink-0 rounded-xl bg-brand-light dark:bg-emerald-950/50 text-brand dark:text-emerald-400 flex items-center justify-center">{icon}</div>}
+          {icon && <div className="mt-0.5 w-8 h-8 shrink-0 rounded-xl bg-brand-light dark:bg-accent-950/50 text-brand dark:text-accent-400 flex items-center justify-center">{icon}</div>}
           <div className="min-w-0">
             <h3 className={`${roomy ? 'text-[17px]' : 'text-sm'} font-extrabold text-slate-900 dark:text-white truncate`}>{title}</h3>
             {subtitle && <p className={`${roomy ? 'text-xs mt-1' : 'text-[11px] mt-0.5'} text-slate-500 dark:text-slate-400`}>{subtitle}</p>}
@@ -188,12 +189,12 @@ export const ChartCard: React.FC<ChartCardProps> = ({ title, subtitle, icon, act
       ) : showTable && table ? (
         <div className="overflow-auto max-h-[320px] -mx-1">
           <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-white dark:bg-[#142026]">
-              <tr><th className="py-2 px-2 w-10 text-center font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-[#22353f]">{t('common.no', 'No.')}</th>{table.headers.map((h, i) => <th key={i} className={`py-2 px-2 font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-[#22353f] ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
+            <thead className="sticky top-0 bg-white dark:bg-night-142026">
+              <tr><th className="py-2 px-2 w-10 text-center font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-night-22353f">{t('common.no', 'No.')}</th>{table.headers.map((h, i) => <th key={i} className={`py-2 px-2 font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-night-22353f ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
             </thead>
             <tbody>
               {table.rows.map((r, i) => (
-                <tr key={i} className="border-b border-slate-100 dark:border-[#1b2c34] last:border-0">
+                <tr key={i} className="border-b border-slate-100 dark:border-night-1b2c34 last:border-0">
                   <td className="py-2 px-2 text-center text-slate-400 font-semibold tabular-nums">{serial(i + 1)}</td>
                   {r.map((c, j) => <td key={j} className={`py-2 px-2 text-slate-700 dark:text-slate-200 ${j ? 'text-right tabular-nums' : ''}`}>{c}</td>)}
                 </tr>

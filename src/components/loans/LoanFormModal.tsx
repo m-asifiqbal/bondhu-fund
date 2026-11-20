@@ -217,7 +217,7 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
         : 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-900 text-sky-900 dark:text-sky-300';
 
   const stat = (label: string, value: string, sub?: string, tip?: string) => (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#142026] px-2.5 py-2.5 min-w-0" title={tip}>
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-142026 px-2.5 py-2.5 min-w-0" title={tip}>
       <div className="text-[9.5px] font-bold uppercase tracking-wide leading-tight text-slate-500 dark:text-slate-400 min-h-[2.1em]">{label}</div>
       <div className="text-[13px] font-black text-slate-900 dark:text-white tabular-nums mt-1 break-words leading-tight">{value}</div>
       {sub && <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">{sub}</div>}
@@ -277,8 +277,8 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
               {TERM_CHIPS.map(m => (
                 <button key={m} type="button" onClick={() => setTerm(String(m))} aria-pressed={termN === m}
                   className={`px-3 py-1.5 rounded-full border text-[11px] font-bold transition-colors ${termN === m
-                    ? 'bg-[#0f4a3c] border-[#0f4a3c] text-white dark:bg-emerald-600 dark:border-emerald-600'
-                    : 'bg-white dark:bg-[#142026] border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'}`}>
+                    ? 'bg-accent-800 border-accent-800 text-white dark:bg-accent-600 dark:border-accent-600'
+                    : 'bg-white dark:bg-night-142026 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400'}`}>
                   {n(m)} {t('loan.months_short', 'months')}
                 </button>
               ))}
@@ -332,11 +332,11 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
           </div>
 
           {/* guarantor — mandatory */}
-          <div className={`rounded-2xl border p-4 space-y-3 ${gShowErr && !gOk ? 'border-rose-300 dark:border-rose-800' : 'border-slate-200 dark:border-slate-800'} bg-slate-50/60 dark:bg-[#121f26]`}>
+          <div className={`rounded-2xl border p-4 space-y-3 ${gShowErr && !gOk ? 'border-rose-300 dark:border-rose-800' : 'border-slate-200 dark:border-slate-800'} bg-slate-50/60 dark:bg-night-121f26`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-[13px] font-black text-slate-900 dark:text-white"><ShieldCheck size={16} className="text-emerald-700 dark:text-emerald-400" />{t('loan.guarantor', 'Guarantor')} <span className="text-rose-500">*</span></div>
               <label className="flex items-center gap-2 cursor-pointer select-none text-[12px] font-bold text-slate-700 dark:text-slate-200">
-                <input type="checkbox" checked={gMember} onChange={e => setGMember(e.target.checked)} className="w-4 h-4 accent-[#0f4a3c]" />
+                <input type="checkbox" checked={gMember} onChange={e => setGMember(e.target.checked)} className="w-4 h-4 accent-accent-800" />
                 {t('loan.g_is_member', 'Guarantor is a fund member')}
               </label>
             </div>
@@ -396,7 +396,7 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
               <input type="text" value={limitNote} onChange={e => setLimitNote(e.target.value)} className="form-input border-amber-400" placeholder={t('loan.limit_note_ph', 'e.g. Committee approved on 12 May')} />
             </div>
           )}
-          <div className={`rounded-2xl border p-4 flex gap-3 text-[11px] leading-relaxed ${consent ? 'border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#121f26] text-slate-600 dark:text-slate-300'}`}>
+          <div className={`rounded-2xl border p-4 flex gap-3 text-[11px] leading-relaxed ${consent ? 'border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-night-121f26 text-slate-600 dark:text-slate-300'}`}>
             <Info size={16} className="shrink-0 mt-0.5" />
             <div>
               <div className="font-black text-[12px] mb-0.5">{consent ? t('loan.consent_on_title', 'Signed consent paper required') : t('loan.consent_off_title', 'No signed paper required')}</div>
@@ -426,7 +426,7 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
             </div>
           ) : plan ? (
             <>
-              <div className={`rounded-2xl p-5 text-white bg-gradient-to-br from-[#0f4a3c] to-[#0a362c] shadow-lg transition-opacity ${calculating ? 'opacity-70' : ''}`}>
+              <div className={`rounded-2xl p-5 text-white bg-gradient-to-br from-accent-800 to-[#0a362c] shadow-lg transition-opacity ${calculating ? 'opacity-70' : ''}`}>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-100/80">{t('loan.monthly', 'Monthly installment')}</div>
                 <div className="text-3xl font-black tabular-nums mt-1 tracking-tight">{formatCurrency(plan.installment)}</div>
                 <div className="text-[11px] text-emerald-100/90 mt-1.5 flex items-center gap-1.5 flex-wrap">
@@ -459,8 +459,8 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
 
               {/* same loan over other periods */}
               {pv?.options && pv.options.length > 1 && (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-[#142026]">
-                  <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#111e24]">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-night-142026">
+                  <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-night-111e24">
                     <div className="text-[11px] font-black text-slate-800 dark:text-slate-100">{t('loan.compare', 'Compare periods')}</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400">{t('loan.compare_hint', 'Longer = smaller installment, more interest. Click a row to choose it.')}</div>
                   </div>
@@ -472,7 +472,7 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
                       {pv.options.map(o => {
                         const cur = o.term === rows.length;
                         return (
-                          <tr key={o.term} onClick={() => setTerm(String(o.term))} className={`cursor-pointer border-t border-slate-100 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-[#1a2b34] ${cur ? 'bg-emerald-50 dark:bg-emerald-950/40 font-black' : 'font-semibold'}`}>
+                          <tr key={o.term} onClick={() => setTerm(String(o.term))} className={`cursor-pointer border-t border-slate-100 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-night-1a2b34 ${cur ? 'bg-emerald-50 dark:bg-emerald-950/40 font-black' : 'font-semibold'}`}>
                             <td className="py-1.5 px-3 whitespace-nowrap">{cur && <Check size={11} className="inline mr-1 text-emerald-700 dark:text-emerald-400" />}{n(o.term)} {t('loan.months_short', 'months')}</td>
                             <td className="py-1.5 px-2 text-right tabular-nums">{formatCurrency(o.installment)}</td>
                             <td className="py-1.5 px-3 text-right tabular-nums text-slate-600 dark:text-slate-300">{formatCurrency(o.totalInterest)}</td>
@@ -485,11 +485,11 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
               )}
 
               {/* schedule */}
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-[#142026]">
-                <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#111e24] text-[11px] font-black text-slate-800 dark:text-slate-100">{t('loan.schedule', 'Repayment schedule')}</div>
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-night-142026">
+                <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-night-111e24 text-[11px] font-black text-slate-800 dark:text-slate-100">{t('loan.schedule', 'Repayment schedule')}</div>
                 <div className={showAll ? 'max-h-72 overflow-y-auto' : ''}>
                   <table className="w-full text-[11px] tabular-nums">
-                    <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky top-0 bg-white dark:bg-[#142026]">
+                    <thead className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sticky top-0 bg-white dark:bg-night-142026">
                       <tr>
                         <th className="py-1.5 px-2 text-center font-bold">#</th>
                         <th className="py-1.5 px-2 text-left font-bold">{t('loan.due_date', 'Due')}</th>
@@ -512,7 +512,7 @@ export const LoanFormModal: React.FC<Props> = ({ open, onClose, onSaved, presetM
                   </table>
                 </div>
                 {rows.length > 6 && (
-                  <button type="button" onClick={() => setShowAll(s => !s)} className="w-full py-2 text-[11px] font-bold text-emerald-800 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-[#1a2b34] border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1">
+                  <button type="button" onClick={() => setShowAll(s => !s)} className="w-full py-2 text-[11px] font-bold text-emerald-800 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-night-1a2b34 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-1">
                     {showAll ? <><ChevronUp size={13} />{t('loan.show_less', 'Show fewer')}</> : <><ChevronDown size={13} />{t('loan.show_all', 'Show all {n} installments').replace('{n}', n(rows.length))}</>}
                   </button>
                 )}

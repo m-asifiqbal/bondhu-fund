@@ -82,15 +82,15 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-slate-100 dark:bg-[#0b1317]">
+    <div className="min-h-screen w-full flex bg-slate-100 dark:bg-night-0b1317">
       {/* brand panel */}
-      <div className="hidden lg:flex w-[44%] relative overflow-hidden bg-gradient-to-br from-[#0f4a3c] via-[#0d3d33] to-[#082124] text-white p-12 flex-col justify-between">
+      <div className="hidden lg:flex w-[44%] relative overflow-hidden bg-gradient-to-br from-accent-800 via-accent-900 to-accent-950 text-white p-12 flex-col justify-between">
         <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-white/5" />
-        <div className="absolute -left-16 bottom-10 w-72 h-72 rounded-full bg-emerald-400/10" />
+        <div className="absolute -left-16 bottom-10 w-72 h-72 rounded-full bg-accent-400/10" />
         <div className="relative flex items-center gap-3">
           {settings?.org_logo
             ? <LogoMark src={settings.org_logo} className="w-12 h-12" surface="dark" />
-            : <span className="w-12 h-12 rounded-2xl bg-[#fae2aa] text-[#082124] flex items-center justify-center font-black">BF</span>}
+            : <span className="w-12 h-12 rounded-2xl bg-accent-100 text-accent-950 flex items-center justify-center font-black">BF</span>}
           <div>
             <div className="text-lg font-black leading-tight">{orgName}</div>
             <div className="text-[11px] uppercase tracking-[0.18em] text-emerald-200/80">{t('auth.tagline', 'Savings fund manager')}</div>
@@ -110,16 +110,16 @@ export const LoginScreen: React.FC = () => {
       {/* form */}
       <div className="flex-1 flex flex-col">
         <div className="flex justify-end gap-2 p-5">
-          <button type="button" onClick={toggleLanguage} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-[#283e4a] bg-white dark:bg-[#16252d] text-xs font-bold text-slate-700 dark:text-slate-200">
+          <button type="button" onClick={toggleLanguage} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-night-283e4a bg-white dark:bg-night-16252d text-xs font-bold text-slate-700 dark:text-slate-200">
             <Globe size={14} />{language === 'bn' ? 'English' : 'বাংলা'}
           </button>
-          <button type="button" onClick={toggleDarkMode} aria-label="Theme" className="p-2 rounded-xl border border-slate-300 dark:border-[#283e4a] bg-white dark:bg-[#16252d] text-slate-600 dark:text-slate-300">
+          <button type="button" onClick={toggleDarkMode} aria-label="Theme" className="p-2 rounded-xl border border-slate-300 dark:border-night-283e4a bg-white dark:bg-night-16252d text-slate-600 dark:text-slate-300">
             {isDarkMode ? <Sun size={15} /> : <Moon size={15} />}
           </button>
         </div>
         <div className="flex-1 flex items-center justify-center px-6 pb-16">
           {pinStep ? (
-            <form onSubmit={activate} className="login-zoom w-full max-w-sm" noValidate>
+            <form onSubmit={activate} className="login-zoom login-in w-full max-w-sm" noValidate>
               <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900 flex items-center justify-center"><KeyRound size={22} /></div>
               <h2 className="mt-4 text-2xl font-black text-slate-900 dark:text-white">{t('license.pin_step_title', 'Activation PIN needed')}</h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -137,7 +137,7 @@ export const LoginScreen: React.FC = () => {
               <p className="mt-6 text-[11px] text-slate-400 text-center">{t('license.pin_internet', 'The computer needs the internet for this one step.')}</p>
             </form>
           ) : (
-          <form onSubmit={submit} className="login-zoom w-full max-w-sm" noValidate>
+          <form onSubmit={submit} className="login-zoom login-in w-full max-w-sm" noValidate>
             <div className="lg:hidden flex items-center gap-3 mb-8">
               {settings?.org_logo
                 ? <LogoMark src={settings.org_logo} className="w-11 h-11" />

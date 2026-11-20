@@ -362,7 +362,7 @@ bondhu-fund/
 │  ├─ types/index.ts     # shared TypeScript types
 │  ├─ views/             # Overview, Members, Collections, Fines, Expenses, Investments, InvestmentReturns, PersonalLoans,
 │  │                     # EntryCenter, Reports, MasterData, UserManagement, UserProfile, BackupRestore, Settings, LicenseControl
-│  ├─ components/        # common, charts, layout, modals, reports, loans, access, GoogleSyncCard, DriveBackupCard
+│  ├─ components/        # common, charts, layout, modals, reports, loans, access, GoogleDriveCard, cloud (sync, backup files, progress)
 │  ├─ locales/           # EN/BN dictionaries (common, shell, members, finance, reports, admin, loans, fines, google, license, ...)
 │  └─ utils/             # date.ts, i18n.ts, image.ts, licenseStore.ts
 ├─ scripts/              # test suites (*-test.js), fake-supabase.js, fake-google.js, perf-bench.js, capture-*.js, bundle-electron.js

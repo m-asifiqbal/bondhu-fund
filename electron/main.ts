@@ -620,6 +620,7 @@ function registerIpc() {
   // Google account sync and Google Drive backup
   googleAuto = setupGoogle({
     app, shell, net, safeStorage, ipcMain, wrap, snapshot, docsDir,
+    emit: (ch, payload) => BrowserWindow.getAllWindows().forEach(w => { if (!w.isDestroyed()) w.webContents.send(ch, payload); }),
     restoreBytes: (bytes, name, origin) => restoreBytes(bytes, name, origin),
     setPendingRestore: (bytes, name) => { pendingRestore = { file: name, bytes }; },
   });

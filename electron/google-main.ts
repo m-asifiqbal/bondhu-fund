@@ -21,6 +21,8 @@ const BUILT_SECRET = process.env.BF_GOOGLE_CLIENT_SECRET_BUILT || '';
 export interface GoogleCtx {
   app: App; shell: Shell; net: Net; safeStorage: SafeStorage; ipcMain: IpcMain;
   wrap: <T>(fn: () => T | Promise<T>) => Promise<{ ok: true; data: T } | { ok: false; error: string }>;
+  /** tell every open window something (used for live progress) */
+  emit: (channel: string, payload: unknown) => void;
   /** a copy of the current data on this computer (kept before anything is replaced) */
   snapshot: (label: string) => string;
   /** the folder holding signed consent papers */
@@ -63,7 +65,10 @@ export function setupGoogle(ctx: GoogleCtx) {
     if (j?.clientId && j?.secret) return 'app';
     return BUILT_ID && BUILT_SECRET ? 'build' : null;
   };
+  // TEST ONLY (never in an installed build): point sign-in and Drive at a local fake Google so the real screens can be exercised without a Google account.
+  const TEST = !app.isPackaged && process.env.BF_GOOGLE_TEST ? JSON.parse(process.env.BF_GOOGLE_TEST) as { endpoints: any; clientId: string; clientSecret: string } : null;
   const client = (): GoogleClient | null => {
+    if (TEST) return { clientId: TEST.clientId, clientSecret: TEST.clientSecret };
     const j = readJson<any>('config.json', null);
     if (j?.clientId && j?.secret) { try { return { clientId: j.clientId, clientSecret: unseal(j.secret) }; } catch { /* fall through */ } }
     return BUILT_ID && BUILT_SECRET ? { clientId: BUILT_ID, clientSecret: BUILT_SECRET } : null;
@@ -71,9 +76,10 @@ export function setupGoogle(ctx: GoogleCtx) {
 
   // every change to real data marks this computer as "has unsynced changes", connected or not
   store.setChangeHook(() => markDirtyIn(stateStore));
+  store.setResetHook(() => { const s = stateStore.load(); s.lastRev = 0; s.lastHash = ''; stateStore.save(s); });   // data wiped: what comes next is a new history, combined with the Drive copy
 
-  const auth = new GoogleAuth({ client, store: accountStore, fetch: ((u: any, i: any) => ctx.net.fetch(u, i)) as typeof fetch, openUrl: url => ctx.shell.openExternal(url) });
-  const drive = new GoogleDrive(auth, ((u: any, i: any) => ctx.net.fetch(u, i)) as typeof fetch);
+  const auth = new GoogleAuth({ client, store: accountStore, fetch: ((u: any, i: any) => ctx.net.fetch(u, i)) as typeof fetch, openUrl: url => ctx.shell.openExternal(url), endpoints: TEST?.endpoints });
+  const drive = new GoogleDrive(auth, ((u: any, i: any) => ctx.net.fetch(u, i)) as typeof fetch, TEST?.endpoints);
   const cx: CryptoPort = { isEncrypted: isEncryptedBackup, encrypt: (b, pin) => encryptBackup(b, pin, null), decrypt: decryptBackup, validatePin };
   const engine = new SyncEngine(drive, {
     exportBytes: () => store.exportBytes(),
@@ -85,7 +91,10 @@ export function setupGoogle(ctx: GoogleCtx) {
     hasDoc: n => fs.existsSync(path.join(ctx.docsDir(), path.basename(n))),
     saveDoc: (n, b) => fs.writeFileSync(path.join(ctx.docsDir(), path.basename(n)), b),
     afterPull: () => { store.rebaseConsentFiles(ctx.docsDir()); store.revalidateSession(); },
-  }, stateStore, vault, cx, () => auth.account()?.email || null);
+    exportRecords: () => store.exportRecords(),
+    mergeRecords: r => store.mergeRecords(r as any),
+    countsOfBytes: b => store.countsOfBytes(b),
+  }, stateStore, vault, cx, () => auth.account()?.email || null, undefined, p => ctx.emit('google:progress', p));
 
   // The premium switch lives in the encrypted vault of this computer (a customer cannot flip it by editing a file); only iqbal_labs sets it.
   const premiumOn = () => { try { return vault.get('premium') === '1'; } catch { return false; } };
@@ -97,7 +106,7 @@ export function setupGoogle(ctx: GoogleCtx) {
       const st = engine.state();
       return {
         configured: auth.isConfigured(), clientSource: clientSource(), canConfigure: !!store.api.getSession()?.canUpload, secureStorage: safeStorage.isEncryptionAvailable(),
-        account: auth.account(), device: deviceName(), hasPin: engine.hasPin(), premium: premiumOn(),
+        account: auth.account(), device: deviceName(), hasPin: engine.hasPin(), premium: premiumOn(), local: store.syncCounts(),
         sync: { lastSyncAt: st.lastSyncAt, lastRev: st.lastRev, dirty: st.dirty, dirtyAt: st.dirtyAt, auto: st.auto, encrypt: st.encrypt, lastResult: st.lastResult },
       };
     } },
@@ -121,7 +130,7 @@ export function setupGoogle(ctx: GoogleCtx) {
     } },
     disconnect: { need: ['google_sync'], level: 'edit', fn: async () => { await auth.signOut(); return true; } },
     check: { need: ['google_sync'], level: 'view', fn: () => engine.checkRemote() },
-    sync: { need: ['google_sync'], level: 'edit', fn: (opts?: { resolve?: 'local' | 'remote'; pin?: string }) => engine.syncNow({ resolve: opts?.resolve, pin: opts?.pin }) },
+    sync: { need: ['google_sync'], level: 'edit', fn: (opts?: { resolve?: 'local' | 'remote' | 'merge'; pin?: string }) => engine.syncNow({ resolve: opts?.resolve, pin: opts?.pin }) },
     setAuto: { need: ['google_sync'], level: 'edit', fn: (on: boolean) => { engine.setAuto(!!on); return true; } },
     setEncryption: { need: ['google_sync'], level: 'edit', fn: (enabled: boolean, pin?: string) => { engine.setEncryption(!!enabled, pin); return true; } },
 
@@ -138,12 +147,18 @@ export function setupGoogle(ctx: GoogleCtx) {
       store.requireAdmin();
       const found = (await engine.listBackups()).find(b => b.id === id);
       if (!found) throw new Error('That backup is no longer in Google Drive.');
-      const bytes = await engine.downloadBackup(id);
-      if (isEncryptedBackup(bytes)) {
-        ctx.setPendingRestore(bytes, found.name);
-        return { canceled: false, needsPin: true, fileName: found.name, masterRecovery: hasMasterRecovery(bytes) && !!store.api.getSession()?.canUpload };
-      }
-      return ctx.restoreBytes(bytes, found.name, 'Google Drive');
+      try {
+        const bytes = await engine.downloadBackup(id);
+        if (isEncryptedBackup(bytes)) {
+          ctx.setPendingRestore(bytes, found.name);
+          engine.report('done', 100, undefined, { done: true });
+          return { canceled: false, needsPin: true, fileName: found.name, masterRecovery: hasMasterRecovery(bytes) && !!store.api.getSession()?.canUpload };
+        }
+        engine.report('restore', 85, 'Restoring on this computer');
+        const r = ctx.restoreBytes(bytes, found.name, 'Google Drive');
+        engine.report('done', 100, undefined, { done: true });
+        return r;
+      } catch (e: any) { engine.report('error', 0, undefined, { done: true, error: String(e?.message || 'The restore did not finish.') }); throw e; }
     } },
     driveDelete: { need: ['drive_backup'], level: 'edit', fn: async (id: string) => { await engine.deleteBackup(id); return true; } },
   };

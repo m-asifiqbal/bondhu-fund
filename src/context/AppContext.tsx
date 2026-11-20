@@ -156,7 +156,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const bnName = useCallback((en?: string | null, bn?: string | null) => (language === 'bn' && bn ? bn : en || ''), [language]);
 
+  const firstMode = useRef(true);
   useEffect(() => {
+    const root = document.documentElement;
+    if (!firstMode.current) { root.classList.add('theme-fade'); window.setTimeout(() => root.classList.remove('theme-fade'), 520); }   // day <-> night glides
+    firstMode.current = false;
     document.documentElement.classList.toggle('dark', isDarkMode);
     try { localStorage.setItem('bondhu_dark_mode', String(isDarkMode)); } catch { /* ignore */ }
   }, [isDarkMode]);
@@ -272,9 +276,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto p-3.5 rounded-xl shadow-2xl border text-xs transition-all transform animate-in slide-in-from-bottom-2 ${
+              className={`pointer-events-auto p-3.5 rounded-xl shadow-2xl border text-xs transition-all transform toast-in ${
                 toast.type === 'success'
-                  ? 'bg-[#0f4a3c] text-white border-[#156754]'
+                  ? 'bg-accent-800 text-white border-accent-700'
                   : isError
                   ? 'bg-rose-900 text-white border-rose-700 shadow-rose-950/40 ring-1 ring-rose-500'
                   : 'bg-slate-900 text-white border-slate-700'

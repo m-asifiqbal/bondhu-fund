@@ -83,6 +83,8 @@ module.exports = function startFakeGoogle(opts = {}) {
       // ---- Drive ----
       // failNext = n: the next n Drive requests fail with a Google "service unavailable" (a hiccup that goes away by itself)
       if (state.failNext > 0 && (p.startsWith('/drive') || p.startsWith('/upload'))) { state.failNext--; return send(res, 503, { error: { code: 503, message: 'backend unavailable' } }); }
+      // latency = ms added to every Drive request; slowDownload = ms between the 12 pieces a download is sent in (so the app's progress screen can be looked at)
+      if (state.latency && (p.startsWith('/drive') || p.startsWith('/upload'))) await new Promise(r => setTimeout(r, state.latency));
       if (p === '/drive/files' && req.method === 'GET') {
         let list = filesOf(email);
         const q = u.searchParams.get('q') || '';
@@ -100,6 +102,12 @@ module.exports = function startFakeGoogle(opts = {}) {
         const f = state.files.get(fm[1]);
         if (!f || f.owner !== email) return send(res, 404, { error: { code: 404, message: 'File not found' } });
         if (state.failDownload) return send(res, 500, { error: { code: 500, message: 'backend error' } });
+        if (state.slowDownload) {
+          res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': f.bytes.length });
+          const step = Math.ceil(f.bytes.length / 12);
+          for (let i = 0; i < f.bytes.length; i += step) { res.write(f.bytes.subarray(i, i + step)); await new Promise(r => setTimeout(r, state.slowDownload)); }
+          return res.end();
+        }
         return send(res, 200, f.bytes, 'application/octet-stream');
       }
       if (fm && req.method === 'DELETE') {
