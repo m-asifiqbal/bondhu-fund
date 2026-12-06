@@ -4,7 +4,12 @@ All notable changes, newest first. Dates are commit dates. Detailed notes for th
 
 The database format is unchanged (schema 9) since 2.8.0.
 
-## Unreleased (branch feature/ekota-remote-control)
+## Unreleased
+
+**A typed amount can no longer be changed by the mouse wheel**
+- Chromium changes a focused number box by 1 per wheel notch and per arrow key, so a typed 2000 could silently become 1998 while scrolling. One guard, installed once ([src/utils/numberGuard.ts](src/utils/numberGuard.ts)), now takes focus off a number box when the wheel is turned over it and ignores ArrowUp/ArrowDown in money boxes. Typing, pasting and normal scrolling are unchanged. Covers all 27 `MoneyInput` fields and the other number boxes.
+
+## Ekota control
 
 **Shopno Bilash Ekota Shongho: on/off control for the free Basic app**
 - **Settings → Shopno Bilash Ekota Shongho** (only `iqbal_labs`): set the free Basic app *Active* or *Inactive* for everyone with a message, and *Activate* or *Deactivate* each of its users. Uses the Supabase login already used by License Control. English and Bangla. See [docs/EKOTA_CONTROL.md](docs/EKOTA_CONTROL.md).
