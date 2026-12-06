@@ -4,11 +4,13 @@ A free, very simple edition of Bondhu Fund for a member savings society. It does
 
 - **Members**: add a member, rename or edit them, open their ledger. No final settlement.
 - **Entries**: basic deposit accounting that follows the Swapno Bilash Ekota Songho documents (below).
-- **Home**: two numbers, **total collection** and **this month's collection**. No graphs, no cards.
-- **Portable**: one `.exe`, no installer, works offline. Data is kept in a folder beside the `.exe`.
+- **Fines**: a late-payment fine book per member: charged, collected, waived, outstanding.
+- **Expenses**: what the society spent, by month, with a total.
+- **Home**: four plain numbers: **total collection**, **this month's collection**, **total expenses** and **balance in hand**. No graphs.
+- **Portable**: one `.exe`, no installer, works offline. Data is kept in a folder beside the `.exe`. 64-bit and 32-bit files.
 - **Backup**: local only. Nothing is ever sent over the internet.
 
-Bangla by default, English at one click. Runs on Windows 10/11 (64-bit).
+Bangla by default, English at one click. Runs on Windows 10 and 11, 32-bit (`-ia32`) and 64-bit (`-x64`). Windows 7 is not supported (the app uses Electron 35, which needs Windows 10 or newer).
 
 > This is the `basic_application_z` branch. It was written fresh on the same stack as Bondhu Fund (Electron, React,
 > TypeScript, Tailwind) and shares **no code, data folder or app id** with the full app, so both can be installed on one
@@ -19,7 +21,7 @@ Bangla by default, English at one click. Runs on Windows 10/11 (64-bit).
 
 | Document | In the app |
 |---|---|
-| Principles, rule 6: monthly subscription due by the **15th**; late payment **Tk 100** fine | *Settings* hold the due day (15) and fine (100). When a deposit is entered after the due day the fine is added automatically and can be changed. |
+| Principles, rule 6: monthly subscription due by the **15th**; late payment **Tk 100** fine | *Settings* hold the due day (15) and fine (100). A deposit entered after the due day gets the fine added automatically, and the *Fines* screen tracks every fine until it is collected or waived. |
 | Principles, rule 7: **3 months** unpaid in a row puts membership at risk | *Members* shows months unpaid per member, and a warning banner for anyone with 3 or more in a row. It only warns; the committee decides. |
 | Principles, rule 8: no loans from the fund | There is no loan feature. |
 | Monthly sheet "সদস্যের চাঁদা জমার হিসাব" (serial, name, date, amount, depositor no., total) | *Monthly entries*: one row per member for the chosen month, depositor number by order of deposit, month total, print / PDF / Excel. |
@@ -29,6 +31,26 @@ Bangla by default, English at one click. Runs on Windows 10/11 (64-bit).
 
 The monthly sheet and ledger reproduce the society's figures: the November 2025 sheet totals ৳84,100 and member No. 1's
 ledger runs ৳2,000 → 4,000 → 8,000 → 10,000 → 12,315 (both are in the test suite, with made-up names).
+
+### Expenses and the balance
+
+- An expense has a date, a category, an optional description and an amount (whole Taka). The Expenses screen shows one month at a time with its total, plus the all-time total.
+- **Balance in hand** = total collection (fines included) − total expenses. If more has been spent than collected it shows as a negative number in red, never hidden.
+- Expenses are part of every backup and restore.
+
+### Late fines
+
+A fine (default ৳100, set in Settings) is charged **per member per month** when that month's subscription was paid after the due day, or is still unpaid once the due day has passed. The Fines screen is the fine book:
+
+```
+balance = charged − collected − waived
+```
+
+- **Collect** opens an entry with subscription ৳0 and the fine amount filled in. A deposit that is only a fine never counts as that month's subscription, so the month stays unpaid until the subscription itself is paid.
+- A fine paid together with the subscription (the sheets' 2,000 + 100 = 2,100) is the same thing: it is collected.
+- **Waive** writes off what is still owed (after a confirmation); **Undo waiver** brings it back. Nothing is deleted, so the book always adds up.
+- Fines use the amount currently in Settings. If more fine was taken by hand than the rule asks, the charge is raised to match so a balance is never negative.
+- A member marked inactive is charged only for months that have deposits, so someone who left does not keep building fines.
 
 ### How the numbers are defined
 
@@ -44,7 +66,7 @@ ledger runs ৳2,000 → 4,000 → 8,000 → 10,000 → 12,315 (both are in the 
 
 ## Using it
 
-1. Copy `BondhuFund-Basic-Portable-1.0.0.exe` to a folder (or a USB stick) and double-click it.
+1. Copy `BondhuFund-Basic-Portable-<version>-x64.exe` (64-bit) or `...-ia32.exe` (32-bit) to a folder or a USB stick and double-click it. Not sure which? The `-both` file chooses by itself but is twice the size.
 2. **Members → New member** for each member.
 3. **Monthly entries → New entry** for every deposit (or **Add** beside a member's row).
 4. **Settings & backup → Save a copy…** now and then, to a USB stick.
@@ -72,7 +94,9 @@ npm install
 npm test            # accounting rules, data store, backup/restore, date and CSV helpers
 npm run typecheck
 npm run electron:dev   # live-reload dev app (uses %APPDATA%\Bondhu Fund Basic\data)
-npm run dist        # builds release/BondhuFund-Basic-Portable-<version>.exe
+npm run dist        # builds release/BondhuFund-Basic-Portable-<version>-x64.exe and -ia32.exe (and one combined file)
+npm run dist:x64    # 64-bit only
+npm run dist:ia32   # 32-bit only
 ```
 
 Layout:
@@ -92,5 +116,5 @@ and months as `YYYY-MM`.
 ## Not included on purpose
 
 Sign-in and user roles (anyone who can open the `.exe` can edit, so keep it on a trusted PC or USB stick), final
-settlement and member exit, loans, investments, expenses, charts and dashboards, Excel member import, cloud or Google
+settlement and member exit, loans, investments, charts and dashboards, Excel member import, cloud or Google
 backup, licensing.

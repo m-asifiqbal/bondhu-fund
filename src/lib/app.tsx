@@ -8,9 +8,9 @@ import { Modal } from '../components/Modal';
 
 declare global { interface Window { api?: Api } }
 
-export type View = 'home' | 'entries' | 'members' | 'settings';
+export type View = 'home' | 'entries' | 'members' | 'fines' | 'expenses' | 'settings';
 
-export interface EntryFormOpts { entry?: Entry; memberId?: number; month?: string }
+export interface EntryFormOpts { entry?: Entry; memberId?: number; month?: string; sub?: number; fine?: number }
 interface ConfirmOpts { title: string; body: string; yes: string; danger?: boolean }
 
 interface Ctx {

@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'elect
 import * as fs from 'fs';
 import * as path from 'path';
 import { Store, StoreError } from './store';
-import type { EntryInput, MemberInput, Result, Settings, Snapshot } from '../shared/types';
+import type { EntryInput, ExpenseInput, MemberInput, Result, Settings, Snapshot } from '../shared/types';
 import { todayISO } from '../shared/accounting';
 
 const APP_NAME = 'Bondhu Fund Basic';
@@ -60,6 +60,8 @@ function snapshot(): Snapshot {
   return {
     members: store.db.members,
     entries: store.db.entries,
+    expenses: store.db.expenses,
+    waivers: store.db.waivers,
     settings: store.db.settings,
     dataDir: store.dataDir,
     backupsDir: store.backupsDir,
@@ -90,6 +92,10 @@ function registerIpc() {
   handle('member:delete', (id: number) => { store.deleteMember(id); return snapshot(); });
   handle('entry:save', (e: EntryInput) => { store.saveEntry(e); return snapshot(); });
   handle('entry:delete', (id: number) => { store.deleteEntry(id); return snapshot(); });
+  handle('expense:save', (e: ExpenseInput) => { store.saveExpense(e); return snapshot(); });
+  handle('expense:delete', (id: number) => { store.deleteExpense(id); return snapshot(); });
+  handle('fine:waive', (memberId: number, month: string) => { store.waiveFine(memberId, String(month)); return snapshot(); });
+  handle('fine:unwaive', (memberId: number, month: string) => { store.unwaiveFine(memberId, String(month)); return snapshot(); });
   handle('settings:save', (s: Settings) => { store.saveSettings(s); return snapshot(); });
 
   handle('backup:list', () => store.listBackups());

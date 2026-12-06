@@ -1,10 +1,12 @@
 import React from 'react';
-import { CalendarDays, Home as HomeIcon, Settings as SettingsIcon, Users } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Home as HomeIcon, Receipt, Settings as SettingsIcon, Users } from 'lucide-react';
 import { AppProvider, useApp, type View } from './lib/app';
 import { EntryModal } from './components/EntryModal';
 import { Home } from './views/Home';
 import { Entries } from './views/Entries';
 import { Members } from './views/Members';
+import { Fines } from './views/Fines';
+import { Expenses } from './views/Expenses';
 import { Settings } from './views/Settings';
 import logo from './assets/logo.jpg';
 
@@ -12,6 +14,8 @@ const NAV: { view: View; key: string; icon: React.ReactNode }[] = [
   { view: 'home', key: 'nav.home', icon: <HomeIcon size={18} /> },
   { view: 'entries', key: 'nav.entries', icon: <CalendarDays size={18} /> },
   { view: 'members', key: 'nav.members', icon: <Users size={18} /> },
+  { view: 'fines', key: 'nav.fines', icon: <AlertTriangle size={18} /> },
+  { view: 'expenses', key: 'nav.expenses', icon: <Receipt size={18} /> },
   { view: 'settings', key: 'nav.settings', icon: <SettingsIcon size={18} /> },
 ];
 
@@ -25,7 +29,7 @@ function Shell() {
 
   return (
     <div className="flex h-full">
-      <aside className="no-print w-[236px] shrink-0 bg-side text-side-text flex flex-col">
+      <aside className="no-print w-[236px] shrink-0 bg-side text-side-text flex flex-col overflow-y-auto">
         <div className="px-5 pt-6 pb-5 flex flex-col items-center text-center">
           <div className="w-20 h-20 rounded-2xl bg-white p-1.5 shadow"><img src={logo} alt="" className="w-full h-full object-contain" /></div>
           <div className="mt-3 text-[14px] font-black text-white leading-snug">{snap.settings.orgName}</div>
@@ -53,6 +57,8 @@ function Shell() {
         {view === 'home' && <Home />}
         {view === 'entries' && <Entries />}
         {view === 'members' && <Members />}
+        {view === 'fines' && <Fines />}
+        {view === 'expenses' && <Expenses />}
         {view === 'settings' && <Settings />}
       </main>
 

@@ -10,8 +10,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { DEFAULT_SETTINGS } from '../shared/types';
-import type { BackupFile, BackupKind, DbFile, Entry, EntryInput, Member, MemberInput, Settings } from '../shared/types';
-import { isValidDate, isValidMonth, todayISO } from '../shared/accounting';
+import type { BackupFile, BackupKind, DbFile, Entry, EntryInput, Expense, ExpenseInput, FineWaiver, Member, MemberInput, Settings } from '../shared/types';
+import { fineRows, isValidDate, isValidMonth, todayISO } from '../shared/accounting';
 
 export const SCHEMA = 1;
 export const DATA_FILE = 'data.json';
@@ -28,7 +28,7 @@ const nowISO = () => new Date().toISOString();
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 
 export function emptyDb(): DbFile {
-  return { app: 'bondhu-fund-basic', schema: SCHEMA, savedAt: nowISO(), settings: { ...DEFAULT_SETTINGS }, members: [], entries: [], seq: { member: 0, entry: 0 } };
+  return { app: 'bondhu-fund-basic', schema: SCHEMA, savedAt: nowISO(), settings: { ...DEFAULT_SETTINGS }, members: [], entries: [], expenses: [], waivers: [], seq: { member: 0, entry: 0, expense: 0, waiver: 0 } };
 }
 
 /** Checks a whole file (data.json or a backup). Throws "restore_invalid" when anything is wrong, so bad data is never loaded. */
@@ -52,11 +52,27 @@ export function parseDb(raw: string): DbFile {
     if (!isValidMonth(e.month) || !isValidDate(e.date) || !isInt(e.amount, 1, MAX_MONEY) || !isInt(e.fine, 0, e.amount)) return fail('restore_invalid');
     return { id: e.id, memberId: e.memberId, month: e.month, date: e.date, amount: e.amount, fine: e.fine, method: clean(e.method, 60), note: clean(e.note, 200), createdAt: String(e.createdAt || nowISO()) };
   });
+  // expenses and waivers arrived after the first release: older files and backups simply have none
+  const expenseIds = new Set<number>();
+  const expenses: Expense[] = (Array.isArray(o.expenses) ? o.expenses : []).map((x: any): Expense => {
+    if (!x || !isInt(x.id, 1, 1e9) || expenseIds.has(x.id) || !isValidDate(x.date) || !isInt(x.amount, 1, MAX_MONEY)) return fail('restore_invalid');
+    expenseIds.add(x.id);
+    return { id: x.id, date: x.date, category: clean(x.category, 60), description: clean(x.description, 200), amount: x.amount, createdAt: String(x.createdAt || nowISO()) };
+  });
+  const waiverIds = new Set<number>();
+  const waivers: FineWaiver[] = (Array.isArray(o.waivers) ? o.waivers : []).map((w: any): FineWaiver => {
+    if (!w || !isInt(w.id, 1, 1e9) || waiverIds.has(w.id) || !ids.has(w.memberId) || !isValidMonth(w.month) || !isInt(w.amount, 1, MAX_MONEY)) return fail('restore_invalid');
+    waiverIds.add(w.id);
+    return { id: w.id, memberId: w.memberId, month: w.month, amount: w.amount, createdAt: String(w.createdAt || nowISO()) };
+  });
+  if (!Array.isArray(o.expenses ?? []) || !Array.isArray(o.waivers ?? [])) return fail('restore_invalid');
   const seq = {
     member: Math.max(isInt(o.seq?.member, 0, 1e9) ? o.seq.member : 0, ...members.map(m => m.id)),
     entry: Math.max(isInt(o.seq?.entry, 0, 1e9) ? o.seq.entry : 0, ...entries.map(e => e.id)),
+    expense: Math.max(isInt(o.seq?.expense, 0, 1e9) ? o.seq.expense : 0, ...expenses.map(e => e.id)),
+    waiver: Math.max(isInt(o.seq?.waiver, 0, 1e9) ? o.seq.waiver : 0, ...waivers.map(w => w.id)),
   };
-  return { app: 'bondhu-fund-basic', schema: SCHEMA, savedAt: String(o.savedAt || nowISO()), settings, members, entries, seq };
+  return { app: 'bondhu-fund-basic', schema: SCHEMA, savedAt: String(o.savedAt || nowISO()), settings, members, entries, expenses, waivers, seq };
 }
 
 export function checkSettings(s: Settings): Settings {
@@ -157,6 +173,7 @@ export class Store {
       if (!db.members.some(m => m.id === id)) fail('member_not_found');
       if (db.entries.some(e => e.memberId === id)) fail('member_has_entries');
       db.members = db.members.filter(m => m.id !== id);
+      db.waivers = db.waivers.filter(w => w.memberId !== id);
     });
   }
 
@@ -186,6 +203,52 @@ export class Store {
     this.mutate(db => {
       if (!db.entries.some(e => e.id === id)) fail('entry_not_found');
       db.entries = db.entries.filter(e => e.id !== id);
+    });
+  }
+
+  // ---- expenses ---------------------------------------------------------
+
+  saveExpense(input: ExpenseInput): Expense {
+    if (!isValidDate(input.date)) fail('date_invalid');
+    if (!isInt(input.amount, 1, MAX_MONEY)) fail('amount_invalid');
+    const category = clean(input.category, 60);
+    if (!category) fail('category_required');
+    return this.mutate(db => {
+      const fields = { date: input.date, category, description: clean(input.description, 200), amount: input.amount };
+      if (input.id !== undefined) {
+        const x = db.expenses.find(e => e.id === input.id);
+        if (!x) return fail('expense_not_found');
+        Object.assign(x, fields);
+        return x;
+      }
+      const expense: Expense = { id: ++db.seq.expense, ...fields, createdAt: nowISO() };
+      db.expenses.push(expense);
+      return expense;
+    });
+  }
+
+  deleteExpense(id: number) {
+    this.mutate(db => {
+      if (!db.expenses.some(e => e.id === id)) fail('expense_not_found');
+      db.expenses = db.expenses.filter(e => e.id !== id);
+    });
+  }
+
+  // ---- fine waivers -----------------------------------------------------
+
+  /** Writes off everything the member still owes in fine for that month. */
+  waiveFine(memberId: number, month: string) {
+    if (!isValidMonth(month)) fail('month_invalid');
+    const row = fineRows(this.db.members, this.db.entries, this.db.waivers, todayISO(), this.db.settings).find(r => r.member.id === memberId && r.month === month);
+    if (!row || row.balance <= 0) fail('waive_invalid');
+    this.mutate(db => { db.waivers.push({ id: ++db.seq.waiver, memberId, month, amount: row!.balance, createdAt: nowISO() }); });
+  }
+
+  /** Takes a waiver back, so the fine is owed again. */
+  unwaiveFine(memberId: number, month: string) {
+    this.mutate(db => {
+      if (!db.waivers.some(w => w.memberId === memberId && w.month === month)) fail('waive_invalid');
+      db.waivers = db.waivers.filter(w => !(w.memberId === memberId && w.month === month));
     });
   }
 
@@ -245,7 +308,7 @@ export class Store {
    */
   private refreshDailyBackup() {
     if (!this.db.settings.autoBackup) return;
-    if (this.db.members.length === 0 && this.db.entries.length === 0) return;   // nothing worth keeping yet
+    if (this.db.members.length === 0 && this.db.entries.length === 0 && this.db.expenses.length === 0) return;   // nothing worth keeping yet
     try { this.backupNow('Auto'); } catch { /* a backup problem must never stop the user's work */ }
   }
 

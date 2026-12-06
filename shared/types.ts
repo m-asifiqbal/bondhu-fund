@@ -49,6 +49,33 @@ export interface Entry {
   createdAt: string;
 }
 
+/** Money the society spent. */
+export interface Expense {
+  id: number;
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+  createdAt: string;
+}
+
+export interface ExpenseInput {
+  id?: number;
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+}
+
+/** A late fine the committee decided not to collect. `amount` is what was owed at that moment. */
+export interface FineWaiver {
+  id: number;
+  memberId: number;
+  month: string;
+  amount: number;
+  createdAt: string;
+}
+
 export interface MemberInput {
   id?: number;
   name: string;
@@ -73,6 +100,8 @@ export interface EntryInput {
 export interface Snapshot {
   members: Member[];
   entries: Entry[];
+  expenses: Expense[];
+  waivers: FineWaiver[];
   settings: Settings;
   dataDir: string;
   backupsDir: string;
@@ -99,7 +128,9 @@ export interface DbFile {
   settings: Settings;
   members: Member[];
   entries: Entry[];
-  seq: { member: number; entry: number };
+  expenses: Expense[];
+  waivers: FineWaiver[];
+  seq: { member: number; entry: number; expense: number; waiver: number };
 }
 
 export const DEFAULT_SETTINGS: Settings = {

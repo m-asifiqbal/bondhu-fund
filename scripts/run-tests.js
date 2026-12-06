@@ -384,6 +384,162 @@ test('automatic backups are pruned to the number to keep', () => {
   assert.equal(s.listBackups().filter(b => b.kind === 'Auto').length, 2);
 });
 
+
+// ---------------------------------------------------------------- expenses and the fund balance
+console.log('Expenses and fund balance');
+const ex = (id, date, amount, category = 'Other') => ({ id, date, category, description: '', amount, createdAt: '' });
+test('balance = everything collected (fines included) minus everything spent', () => {
+  const entries = [mk(1, 1, '2026-10', '2026-10-10', 2000), mk(2, 2, '2026-10', '2026-10-20', 2100, 100)];
+  const expenses = [ex(1, '2026-10-05', 500), ex(2, '2026-11-02', 300)];
+  assert.equal(A.totalCollection(entries), 4100);
+  assert.equal(A.totalExpenses(expenses), 800);
+  assert.equal(A.fundBalance(entries, expenses), 3300);
+  assert.equal(A.monthExpenses(expenses, '2026-10'), 500);
+  assert.equal(A.monthExpenses(expenses, '2026-12'), 0);
+  assert.equal(A.fundBalance([], [ex(1, '2026-10-05', 500)]), -500);      // overspending shows as a negative balance, never hidden
+});
+
+// ---------------------------------------------------------------- late fines
+console.log('Late fines');
+const rules = { dueDay: 15, lateFine: 100 };
+const fr = (members, entries, waivers = [], today = '2026-12-06') => A.fineRows(members, entries, waivers, today, rules);
+const row = (rows, id, month) => rows.find(r => r.member.id === id && r.month === month);
+test('on-time payment owes no fine; late payment owes Tk 100; unpaid month past its 15th owes Tk 100', () => {
+  const m = member(1, 1, 'A', '2026-09');
+  const rows = fr([m], [mk(1, 1, '2026-09', '2026-09-15', 2000), mk(2, 1, '2026-10', '2026-10-16', 2000)]);   // Sep on the 15th, Oct on the 16th, Nov never
+  assert.equal(row(rows, 1, '2026-09'), undefined);
+  const oct = row(rows, 1, '2026-10');
+  assert.deepEqual([oct.reason, oct.charged, oct.paid, oct.balance, oct.status], ['late', 100, 0, 100, 'due']);
+  const nov = row(rows, 1, '2026-11');
+  assert.deepEqual([nov.reason, nov.charged, nov.balance, nov.status], ['unpaid', 100, 100, 'due']);
+  assert.equal(row(rows, 1, '2026-12'), undefined);                      // December's 15th has not come
+});
+test('paying the fine with the deposit clears it (the sheets show 2,000 + 100 = 2,100)', () => {
+  const rows = fr([member(1, 1, 'A', '2026-10')], [mk(1, 1, '2026-10', '2026-10-20', 2100, 100)]);
+  const r = row(rows, 1, '2026-10');
+  assert.deepEqual([r.charged, r.paid, r.balance, r.status], [100, 100, 0, 'paid']);
+});
+test('a fine paid later on its own clears the fine but does NOT count as the month\'s subscription', () => {
+  const m = member(1, 1, 'A', '2026-10');
+  const entries = [mk(1, 1, '2026-10', '2026-10-20', 2000), mk(2, 1, '2026-10', '2026-11-02', 100, 100)];   // subscription late, fine paid separately
+  const r = row(fr([m], entries), 1, '2026-10');
+  assert.deepEqual([r.charged, r.paid, r.balance, r.status], [100, 100, 0, 'paid']);
+  const onlyFine = [mk(1, 1, '2026-10', '2026-11-02', 100, 100)];
+  assert.deepEqual(A.unpaidMonths(m, onlyFine, '2026-12-06', 15), ['2026-10', '2026-11']);                    // October is still unpaid
+  assert.equal(row(fr([m], onlyFine), 1, '2026-10').reason, 'unpaid');
+  assert.equal(A.missedInARow(m, onlyFine, '2026-12-06', 15), 2);
+});
+test('part-paid fine, then written off: the balance is always charged - paid - waived', () => {
+  const m = member(1, 1, 'A', '2026-10');
+  const entries = [mk(1, 1, '2026-10', '2026-10-20', 2040, 40)];
+  let r = row(fr([m], entries), 1, '2026-10');
+  assert.deepEqual([r.charged, r.paid, r.balance, r.status], [100, 40, 60, 'partial']);
+  r = row(fr([m], entries, [{ id: 1, memberId: 1, month: '2026-10', amount: 60, createdAt: '' }]), 1, '2026-10');
+  assert.deepEqual([r.charged, r.paid, r.waived, r.balance, r.status], [100, 40, 60, 0, 'paid']);
+});
+test('a fully waived fine shows as waived and drops out of what is owed', () => {
+  const m = member(1, 1, 'A', '2026-10');
+  const rows = fr([m], [mk(1, 1, '2026-10', '2026-10-20', 2000)], [{ id: 1, memberId: 1, month: '2026-10', amount: 100, createdAt: '' }], '2026-11-10');   // before November's 15th
+  const r = row(rows, 1, '2026-10');
+  assert.deepEqual([r.waived, r.balance, r.status], [100, 0, 'waived']);
+  assert.deepEqual(A.fineTotals(rows), { charged: 100, paid: 0, waived: 100, balance: 0 });
+});
+test('fine received by hand above the rule is never shown as a negative balance', () => {
+  const rows = fr([member(1, 1, 'A', '2026-10')], [mk(1, 1, '2026-10', '2026-10-10', 2150, 150)]);   // on time, but 150 of fine was taken
+  const r = row(rows, 1, '2026-10');
+  assert.deepEqual([r.charged, r.paid, r.balance], [150, 150, 0]);
+});
+test('an inactive member stops being charged for months with no deposits; members who joined later are not charged for earlier months', () => {
+  const left = member(1, 1, 'Left', '2026-08', false);
+  const late = member(2, 2, 'Joined late', '2026-11');
+  const rows = fr([left, late], [mk(1, 1, '2026-08', '2026-08-10', 2000)]);
+  assert.equal(rows.filter(r => r.member.id === 1).length, 0);
+  assert.deepEqual(rows.filter(r => r.member.id === 2).map(r => r.month), ['2026-11']);
+});
+test('a zero fine setting charges nothing, and totals add up across members', () => {
+  const m = member(1, 1, 'A', '2026-10');
+  assert.equal(A.fineRows([m], [], [], '2026-12-06', { dueDay: 15, lateFine: 0 }).length, 0);
+  const rows = fr([m, member(2, 2, 'B', '2026-11')], [mk(1, 1, '2026-10', '2026-10-30', 2100, 100)]);
+  const t = A.fineTotals(rows);
+  assert.deepEqual(t, { charged: 300, paid: 100, waived: 0, balance: 200 });   // A: Oct 100 paid, Nov 100 owed; B: Nov 100 owed
+  assert.equal(t.charged - t.paid - t.waived, t.balance);
+});
+test('the monthly sheet still lists a member whose only deposit is a fine', () => {
+  const rows = A.sheetRows([member(1, 1, 'A', '2026-10')], [mk(1, 1, '2026-10', '2026-11-02', 100, 100)], '2026-10');
+  assert.deepEqual(rows.map(r => r.entry ? r.entry.id : null), [1, null]);
+});
+
+console.log('Expenses and fines in the store');
+test('expense rules and edit/delete', () => {
+  const { s } = open();
+  const e = s.saveExpense({ date: '2026-10-05', category: ' Meeting ', description: 'Tea and snacks', amount: 850 });
+  assert.equal(e.category, 'Meeting');
+  assert.equal(code(() => s.saveExpense({ date: '2026-02-30', category: 'x', description: '', amount: 5 })), 'date_invalid');
+  assert.equal(code(() => s.saveExpense({ date: '2026-10-05', category: 'x', description: '', amount: 0 })), 'amount_invalid');
+  assert.equal(code(() => s.saveExpense({ date: '2026-10-05', category: 'x', description: '', amount: 5.5 })), 'amount_invalid');
+  assert.equal(code(() => s.saveExpense({ date: '2026-10-05', category: '  ', description: '', amount: 5 })), 'category_required');
+  s.saveExpense({ id: e.id, date: '2026-10-06', category: 'Meeting', description: 'x', amount: 900 });
+  assert.equal(s.db.expenses.length, 1);
+  assert.equal(s.db.expenses[0].amount, 900);
+  assert.equal(code(() => s.saveExpense({ id: 99, date: '2026-10-06', category: 'a', description: '', amount: 1 })), 'expense_not_found');
+  s.deleteExpense(e.id);
+  assert.equal(s.db.expenses.length, 0);
+  assert.equal(code(() => s.deleteExpense(e.id)), 'expense_not_found');
+});
+test('waive writes off exactly what is owed; unwaive brings it back; nothing owed cannot be waived', () => {
+  const { s } = open();
+  const a = s.saveMember(mi({ joined: '2020-01' }));
+  const owed = () => A.fineTotals(A.fineRows(s.db.members, s.db.entries, s.db.waivers, A.todayISO(), s.db.settings)).balance;
+  const before = owed();
+  assert.ok(before >= 100 * 12);                                     // years of unpaid months, Tk 100 each
+  assert.equal(code(() => s.waiveFine(a.id, '2020-01')), null);      // owed, so it can be written off
+  assert.equal(s.db.waivers[0].amount, 100);
+  assert.equal(owed(), before - 100);
+  assert.equal(code(() => s.waiveFine(a.id, '2020-01')), 'waive_invalid');                                   // already written off
+  s.unwaiveFine(a.id, '2020-01');
+  assert.equal(owed(), before);
+  assert.equal(code(() => s.unwaiveFine(a.id, '2020-01')), 'waive_invalid');
+  assert.equal(code(() => s.waiveFine(a.id, '2999-13')), 'month_invalid');
+  assert.equal(code(() => s.waiveFine(555, '2020-02')), 'waive_invalid');
+});
+test('deleting a member with no deposits also removes their waivers', () => {
+  const { s } = open();
+  const a = s.saveMember(mi({ joined: '2020-01' }));
+  s.waiveFine(a.id, '2020-01');
+  assert.equal(s.db.waivers.length, 1);
+  s.deleteMember(a.id);
+  assert.equal(s.db.waivers.length, 0);
+});
+test('expenses and waivers survive reopening and are part of backups and restores', () => {
+  const { s, dir } = open();
+  const a = s.saveMember(mi({ joined: '2020-01' }));
+  s.saveExpense({ date: '2026-10-05', category: 'Bank charge', description: '', amount: 50 });
+  s.waiveFine(a.id, '2020-01');
+  const again = open(dir).s;
+  assert.equal(again.db.expenses.length, 1);
+  assert.equal(again.db.waivers.length, 1);
+  const b = s.backupNow('Manual');
+  s.saveExpense({ date: '2026-10-06', category: 'Other', description: '', amount: 70 });
+  s.restoreBackup(b.fileName);
+  assert.equal(s.db.expenses.length, 1);
+  assert.equal(s.db.waivers.length, 1);
+  assert.equal(s.saveExpense({ date: '2026-10-07', category: 'Other', description: '', amount: 5 }).id, 2);
+});
+test('a data file or backup from the first release (no expenses or waivers) still opens', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'data.json'), JSON.stringify({ app: 'bondhu-fund-basic', schema: 1, settings: {}, members: [{ id: 1, no: 1, name: 'Old Member', joined: '2025-10', monthly: 2000 }], entries: [{ id: 1, memberId: 1, month: '2025-10', date: '2025-10-01', amount: 2000, fine: 0 }], seq: { member: 1, entry: 1 } }));
+  const { s, r } = open(dir);
+  assert.equal(r.status, 'ok');
+  assert.deepEqual([s.db.members.length, s.db.entries.length, s.db.expenses.length, s.db.waivers.length], [1, 1, 0, 0]);
+  assert.equal(s.saveExpense({ date: '2026-10-07', category: 'Other', description: '', amount: 5 }).id, 1);
+});
+test('bad expenses or waivers in a restore file are refused', () => {
+  const base = { app: 'bondhu-fund-basic', schema: 1, settings: {}, members: [{ id: 1, no: 1, name: 'A', joined: '2025-10', monthly: 1 }], entries: [] };
+  assert.equal(code(() => S.parseDb(JSON.stringify({ ...base, expenses: [{ id: 1, date: '2026-10-01', amount: -5 }] }))), 'restore_invalid');
+  assert.equal(code(() => S.parseDb(JSON.stringify({ ...base, waivers: [{ id: 1, memberId: 9, month: '2026-10', amount: 5 }] }))), 'restore_invalid');
+  assert.equal(code(() => S.parseDb(JSON.stringify({ ...base, expenses: 'nope' }))), 'restore_invalid');
+});
+
 fs.rmSync(out, { recursive: true, force: true });
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) { console.log('Failed: ' + failures.join('; ')); process.exit(1); }

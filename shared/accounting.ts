@@ -9,7 +9,7 @@
  *  - each member has one ledger: month, date, method, monthly deposit, running total.
  * Money is whole Taka. Dates are YYYY-MM-DD and months are YYYY-MM, so plain string comparison orders them.
  */
-import type { Entry, Member } from './types';
+import type { Entry, Expense, FineWaiver, Member } from './types';
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -68,6 +68,9 @@ export function suggestFine(paidDate: string, month: string, s: { dueDay: number
   return isLate(paidDate, month, s.dueDay) ? s.lateFine : 0;
 }
 
+/** The subscription part of a deposit (what is left after the fine). A deposit of only a fine has none. */
+export const subPart = (e: Entry) => e.amount - e.fine;
+
 export const sumAmount = (entries: Entry[]) => entries.reduce((a, e) => a + e.amount, 0);
 export const sumFine = (entries: Entry[]) => entries.reduce((a, e) => a + e.fine, 0);
 
@@ -108,13 +111,13 @@ export function lastDueMonth(today: string, dueDay: number): string {
 
 /** Months since joining whose due day has passed and that have no deposit at all. */
 export function unpaidMonths(member: Member, entries: Entry[], today: string, dueDay: number): string[] {
-  const paid = new Set(entries.filter(e => e.memberId === member.id).map(e => e.month));
+  const paid = new Set(entries.filter(e => e.memberId === member.id && subPart(e) > 0).map(e => e.month));
   return monthsBetween(member.joined, lastDueMonth(today, dueDay)).filter(m => !paid.has(m));
 }
 
 /** Months missed in a row, counted back from the newest due month. Three or more puts membership at risk (rule 7). */
 export function missedInARow(member: Member, entries: Entry[], today: string, dueDay: number): number {
-  const paid = new Set(entries.filter(e => e.memberId === member.id).map(e => e.month));
+  const paid = new Set(entries.filter(e => e.memberId === member.id && subPart(e) > 0).map(e => e.month));
   let n = 0;
   for (let m = lastDueMonth(today, dueDay); m >= member.joined && n < 1200; m = addMonths(m, -1)) {
     if (paid.has(m)) break;
@@ -143,11 +146,79 @@ export function sheetRows(members: Member[], entries: Entry[], month: string): S
   const rows: SheetRow[] = [];
   for (const member of [...members].sort((a, b) => a.no - b.no)) {
     const mine = monthEntries.filter(e => e.memberId === member.id).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
-    if (mine.length === 0) {
-      if (member.active && member.joined <= month) rows.push({ member, entry: null, deposit: null });
-      continue;
-    }
     for (const entry of mine) rows.push({ member, entry, deposit: numbers.get(entry.id) ?? null });
+    const subscribed = mine.some(e => subPart(e) > 0);
+    if (!subscribed && member.active && member.joined <= month) rows.push({ member, entry: null, deposit: null });
   }
   return rows;
+}
+
+// ---------------------------------------------------------------- expenses and the fund balance
+
+export const totalExpenses = (expenses: Expense[]) => expenses.reduce((a, e) => a + e.amount, 0);
+export const monthExpenses = (expenses: Expense[], month: string) => totalExpenses(expenses.filter(e => monthOf(e.date) === month));
+/** Money in hand: everything collected (fines included) minus everything spent. */
+export const fundBalance = (entries: Entry[], expenses: Expense[]) => totalCollection(entries) - totalExpenses(expenses);
+
+// ---------------------------------------------------------------- late fines
+
+export type FineStatus = 'due' | 'partial' | 'paid' | 'waived';
+
+export interface FineRow {
+  member: Member;
+  month: string;
+  /** Why the fine is owed: the subscription came in after the due day, or has not come in and the due day has passed. */
+  reason: 'late' | 'unpaid' | null;
+  /** When the month's subscription was paid (the earliest subscription deposit), if it was. */
+  paidOn: string | null;
+  charged: number;
+  paid: number;
+  waived: number;
+  balance: number;
+  status: FineStatus;
+}
+
+/**
+ * The fine book. For each member and month, in plain terms:
+ *   charged  = the late fine, if that month's subscription was paid after the due day or is overdue; otherwise nothing
+ *   paid     = fine money actually received (the "fine" part of deposits)
+ *   waived   = amount the committee wrote off
+ *   balance  = charged - paid - waived          (what the member still owes)
+ * A deposit that is only a fine does not count as the month's subscription. If more fine was received than the rule
+ * asks for (it was entered by hand), the charge is raised to match so the balance is never negative.
+ * Inactive members are charged only for months that have deposits, so a member who left does not keep building fines.
+ */
+export function fineRows(members: Member[], entries: Entry[], waivers: FineWaiver[], today: string, s: { dueDay: number; lateFine: number }): FineRow[] {
+  const last = lastDueMonth(today, s.dueDay);
+  const rows: FineRow[] = [];
+  for (const member of [...members].sort((a, b) => a.no - b.no)) {
+    const mine = entries.filter(e => e.memberId === member.id);
+    const myWaivers = waivers.filter(w => w.memberId === member.id);
+    const months = new Set<string>(member.active ? monthsBetween(member.joined, last) : []);
+    mine.forEach(e => months.add(e.month));
+    myWaivers.forEach(w => months.add(w.month));
+    for (const month of [...months].sort()) {
+      const inMonth = mine.filter(e => e.month === month);
+      const subs = inMonth.filter(e => subPart(e) > 0);
+      let reason: FineRow['reason'] = null;
+      let paidOn: string | null = null;
+      if (subs.length === 0) { if (month <= last) reason = 'unpaid'; }
+      else {
+        paidOn = subs.map(e => e.date).sort()[0];
+        if (isLate(paidOn, month, s.dueDay)) reason = 'late';
+      }
+      const paid = sumFine(inMonth);
+      const waived = myWaivers.filter(w => w.month === month).reduce((a, w) => a + w.amount, 0);
+      const charged = Math.max(reason ? s.lateFine : 0, paid + waived);
+      if (charged === 0) continue;
+      const balance = charged - paid - waived;
+      const status: FineStatus = balance === 0 ? (paid === 0 && waived > 0 ? 'waived' : 'paid') : paid > 0 || waived > 0 ? 'partial' : 'due';
+      rows.push({ member, month, reason, paidOn, charged, paid, waived, balance, status });
+    }
+  }
+  return rows;
+}
+
+export function fineTotals(rows: FineRow[]) {
+  return rows.reduce((t, r) => ({ charged: t.charged + r.charged, paid: t.paid + r.paid, waived: t.waived + r.waived, balance: t.balance + r.balance }), { charged: 0, paid: 0, waived: 0, balance: 0 });
 }

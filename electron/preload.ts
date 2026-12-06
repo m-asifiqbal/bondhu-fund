@@ -9,6 +9,10 @@ const api: Api = {
   deleteMember: id => call('member:delete', id),
   saveEntry: e => call('entry:save', e),
   deleteEntry: id => call('entry:delete', id),
+  saveExpense: e => call('expense:save', e),
+  deleteExpense: id => call('expense:delete', id),
+  waiveFine: (memberId, month) => call('fine:waive', memberId, month),
+  unwaiveFine: (memberId, month) => call('fine:unwaive', memberId, month),
   saveSettings: s => call('settings:save', s),
 
   listBackups: () => call('backup:list'),

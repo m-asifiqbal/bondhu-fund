@@ -14,10 +14,10 @@ export function EntryModal({ opts, onClose }: { opts: EntryFormOpts; onClose: ()
   const [memberId, setMemberId] = useState<number | ''>(editing?.memberId ?? opts.memberId ?? '');
   const [month, setMonth] = useState(editing?.month ?? opts.month ?? monthOf(today));
   const [date, setDate] = useState(editing?.date ?? today);
-  const [sub, setSub] = useState(editing ? String(editing.amount - editing.fine) : String(firstMember?.monthly ?? settings.defaultMonthly));
-  const [fine, setFine] = useState(editing ? String(editing.fine) : String(suggestFine(today, opts.month ?? monthOf(today), settings)));
-  const [subTouched, setSubTouched] = useState(!!editing);
-  const [fineTouched, setFineTouched] = useState(!!editing);
+  const [sub, setSub] = useState(editing ? String(editing.amount - editing.fine) : String(opts.sub ?? firstMember?.monthly ?? settings.defaultMonthly));
+  const [fine, setFine] = useState(editing ? String(editing.fine) : String(opts.fine ?? suggestFine(today, opts.month ?? monthOf(today), settings)));
+  const [subTouched, setSubTouched] = useState(!!editing || opts.sub !== undefined);
+  const [fineTouched, setFineTouched] = useState(!!editing || opts.fine !== undefined);
   const [method, setMethod] = useState(editing?.method ?? settings.defaultMethod);
   const [note, setNote] = useState(editing?.note ?? '');
   const [error, setError] = useState('');
@@ -49,7 +49,7 @@ export function EntryModal({ opts, onClose }: { opts: EntryFormOpts; onClose: ()
     if (!Number.isInteger(subN) || !Number.isInteger(fineN) || subN < 0 || fineN < 0 || subN + fineN < 1) return bad('amount_invalid');
     setError('');
     const member = snap.members.find(m => m.id === memberId)!;
-    if (!editing && snap.entries.some(x => x.memberId === memberId && x.month === month)) {
+    if (!editing && subN > 0 && snap.entries.some(x => x.memberId === memberId && x.month === month && x.amount - x.fine > 0)) {
       const ok = await confirm({ title: t('entry.duplicate_title'), body: t('entry.duplicate_body', { name: member.name, month: f.month(month) }), yes: t('entry.add_anyway') });
       if (!ok) return;
     }
@@ -94,6 +94,7 @@ export function EntryModal({ opts, onClose }: { opts: EntryFormOpts; onClose: ()
             ? <span className="hint text-amber-700">{t('entry.fine_late', { date: f.date(dueDateOf(month, settings.dueDay)), fine: f.num(settings.lateFine) })}</span>
             : <span className="hint">{t('entry.fine_ok')}</span>)}
         </div>
+        {subN === 0 && fineN > 0 && <div className="col-span-2 -mt-2"><span className="hint text-amber-700">{t('entry.fine_only')}</span></div>}
         <div className="col-span-2 flex items-center justify-between rounded-lg bg-brand-50 border border-brand-100 px-4 py-2.5">
           <span className="text-[13px] font-bold text-slate-700">{t('entry.total')}</span>
           <span className="text-lg font-black text-brand-700 tabular-nums">{f.money(total)}</span>

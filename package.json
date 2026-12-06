@@ -1,7 +1,7 @@
 {
   "name": "bondhu-fund-basic",
   "productName": "Bondhu Fund Basic",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Bondhu Fund Basic - a free, very simple member subscription ledger. Portable, offline, local backup only.",
   "author": "Bondhu Fund",
   "homepage": "https://www.iqballabs.com",
@@ -12,7 +12,9 @@
     "build": "tsc --noEmit && vite build",
     "build:electron": "tsc -p tsconfig.electron.json --noEmit && node scripts/bundle-electron.js",
     "build:all": "npm run build && npm run build:electron",
-    "dist": "npm run build:all && electron-builder --win portable --x64",
+    "dist": "npm run build:all && electron-builder --win portable --x64 --ia32",
+    "dist:x64": "npm run build:all && electron-builder --win portable --x64",
+    "dist:ia32": "npm run build:all && electron-builder --win portable --ia32",
     "start": "cross-env ELECTRON_RUN_AS_NODE= electron .",
     "electron:dev": "npm run build:electron && concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env NODE_ENV=development ELECTRON_RUN_AS_NODE= electron .\"",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
@@ -42,13 +44,14 @@
         {
           "target": "portable",
           "arch": [
-            "x64"
+            "x64",
+            "ia32"
           ]
         }
       ]
     },
     "portable": {
-      "artifactName": "BondhuFund-Basic-Portable-${version}.exe"
+      "artifactName": "BondhuFund-Basic-Portable-${version}-${arch}.exe"
     },
     "electronVersion": "35.7.5",
     "electronLanguages": [

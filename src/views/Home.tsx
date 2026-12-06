@@ -1,14 +1,21 @@
 import React from 'react';
 import { Plus, Users } from 'lucide-react';
 import { useApp } from '../lib/app';
-import { monthCollection, monthOf, totalCollection } from '../../shared/accounting';
+import { fundBalance, monthCollection, monthExpenses, monthOf, totalCollection, totalExpenses } from '../../shared/accounting';
 
-/** Deliberately bare: the two numbers the landlord asked for, and a button to record a deposit. */
+/** Deliberately bare: four plain numbers and a button to record a deposit. No charts. */
 export function Home() {
   const { snap, t, f, today, go, entryForm } = useApp();
   const month = monthOf(today);
-  const total = totalCollection(snap.entries);
-  const thisMonth = monthCollection(snap.entries, month);
+  const balance = fundBalance(snap.entries, snap.expenses);
+
+  const Tile = ({ label, value, sub, id, tone = 'text-brand-700' }: { label: string; value: string; sub: string; id: string; tone?: string }) => (
+    <div className="card p-6">
+      <div className="text-[13px] font-bold text-slate-600">{label}</div>
+      <div className={`mt-2 text-[38px] leading-none font-black tabular-nums ${tone}`} data-testid={id}>{value}</div>
+      <div className="mt-3 text-[12px] text-slate-500">{sub}</div>
+    </div>
+  );
 
   return (
     <div className="p-8 max-w-4xl">
@@ -18,16 +25,10 @@ export function Home() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="card p-6">
-          <div className="text-[13px] font-bold text-slate-600">{t('home.total')}</div>
-          <div className="mt-2 text-[40px] leading-none font-black text-brand-700 tabular-nums" data-testid="total">{f.money(total)}</div>
-          <div className="mt-3 text-[12px] text-slate-500">{t('home.total_sub')}</div>
-        </div>
-        <div className="card p-6">
-          <div className="text-[13px] font-bold text-slate-600">{t('home.month')}</div>
-          <div className="mt-2 text-[40px] leading-none font-black text-brand-700 tabular-nums" data-testid="month">{f.money(thisMonth)}</div>
-          <div className="mt-3 text-[12px] text-slate-500">{t('home.month_sub', { month: f.month(month) })}</div>
-        </div>
+        <Tile id="total" label={t('home.total')} value={f.money(totalCollection(snap.entries))} sub={t('home.total_sub')} />
+        <Tile id="month" label={t('home.month')} value={f.money(monthCollection(snap.entries, month))} sub={t('home.month_sub', { month: f.month(month) })} />
+        <Tile id="expenses" label={t('home.expenses')} value={f.money(totalExpenses(snap.expenses))} sub={t('home.expenses_sub', { amount: f.money(monthExpenses(snap.expenses, month)) })} tone="text-slate-800" />
+        <Tile id="balance" label={t('home.balance')} value={(balance < 0 ? '−' : '') + f.money(Math.abs(balance))} sub={t('home.balance_sub')} tone={balance < 0 ? 'text-rose-700' : 'text-brand-700'} />
       </div>
 
       {snap.members.length === 0 && (

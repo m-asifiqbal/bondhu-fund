@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/app';
-import { addMonths, dueStatus, isLate, monthOf, sheetRows, sumAmount, sumFine } from '../../shared/accounting';
+import { addMonths, dueStatus, isLate, monthOf, sheetRows, subPart, sumAmount, sumFine } from '../../shared/accounting';
 import { ExportBar, PrintHeader, PrintSignatures } from '../components/Print';
 import { MonthField } from '../components/Fields';
 import type { Entry } from '../../shared/types';
@@ -21,10 +21,11 @@ export function Entries() {
   const title = t('entries.print_title', { month: f.month(month) });
 
   const statusOf = (entry: Entry | null) => {
+    if (entry && subPart(entry) === 0) return 'fine';
     if (entry) return isLate(entry.date, month, settings.dueDay) ? 'late' : 'paid';
     return dueStatus(month, today, settings.dueDay);
   };
-  const badge: Record<string, string> = { paid: 'b-paid', late: 'b-late', due: 'b-due', overdue: 'b-over', upcoming: 'b-due' };
+  const badge: Record<string, string> = { paid: 'b-paid', fine: 'b-late', late: 'b-late', due: 'b-due', overdue: 'b-over', upcoming: 'b-due' };
 
   const remove = async (entry: Entry, name: string) => {
     const ok = await confirm({ title: t('entries.delete_title'), body: t('entries.delete_body', { name, month: f.month(entry.month), amount: f.money(entry.amount) }), yes: t('common.yes_delete'), danger: true });
