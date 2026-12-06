@@ -8,7 +8,7 @@ import { Modal } from '../components/Modal';
 
 declare global { interface Window { api?: Api } }
 
-export type View = 'home' | 'entries' | 'members' | 'fines' | 'expenses' | 'settings';
+export type View = 'home' | 'entries' | 'members' | 'fines' | 'expenses' | 'admin' | 'settings';
 
 export interface EntryFormOpts { entry?: Entry; memberId?: number; month?: string; sub?: number; fine?: number }
 interface ConfirmOpts { title: string; body: string; yes: string; danger?: boolean }
@@ -63,7 +63,7 @@ export function AppProvider({ children }: { children: (ctx: Ctx) => React.ReactN
   const lang = snap?.settings.language ?? 'bn';
   const t = useMemo(() => makeT(lang), [lang]);
   const f = useMemo(() => makeFmt(lang), [lang]);
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('bfb.lang', lang); } catch { /* the sign-in page just uses Bangla */ } }, [lang]);
 
   const toast = useCallback((msg: string, kind: 'ok' | 'error' = 'ok') => {
     setToastMsg({ msg, kind });

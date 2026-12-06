@@ -1,7 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerMonitor, session, shell } from 'electron';
+import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Store, StoreError } from './store';
+import { AuthClient, NetworkError, SetupError } from './auth';
+import { SessionManager } from './session';
+import type { AdminState } from '../shared/auth';
 import type { EntryInput, ExpenseInput, MemberInput, Result, Settings, Snapshot } from '../shared/types';
 import { todayISO } from '../shared/accounting';
 
@@ -18,6 +22,26 @@ if (process.env.BF_ALLOW_GPU !== '1') app.disableHardwareAcceleration();
 let win: BrowserWindow | null = null;
 let store: Store;
 let portable = false;
+
+// ---- sign-in ---------------------------------------------------------------------------------------------------------------
+// The Supabase address and PUBLISHABLE key are compiled in by scripts/bundle-electron.js (from config/supabase.json). In an installed
+// app nothing in the environment can point sign-in at another server; only a development run may (for tests).
+/** Timing overrides for automated tests. Honoured only when running from source: an installed app always uses the real values. */
+function devNumber(name: string, fallback: number): number {
+  const n = Number(process.env[name]);
+  return !app.isPackaged && Number.isFinite(n) && n > 0 ? n : fallback;
+}
+const built = { url: process.env.BF_SUPABASE_URL_BUILT || '', key: process.env.BF_SUPABASE_KEY_BUILT || '' };
+const authCfg = !app.isPackaged && process.env.BFB_AUTH_URL ? { url: process.env.BFB_AUTH_URL, key: process.env.BFB_AUTH_KEY || '' } : built;
+const authClient = new AuthClient(authCfg, (url, init) => net.fetch(url, init as any) as any);   // Chromium's network stack: honours the PC's proxy settings
+/** The session lives only in memory: closing the app always means signing in again. */
+const auth = new SessionManager(
+  authClient,
+  { wall: () => Date.now(), mono: () => Number(process.hrtime.bigint() / 1_000_000n) },
+  `${os.hostname()} · Basic ${app.getVersion()}`,
+  reason => { try { win?.webContents.send('auth:ended', reason); } catch { /* window is closing */ } },
+  devNumber('BFB_SESSION_SECONDS', 12 * 60 * 60) * 1000,
+);
 
 function log(msg: string) {
   try {
@@ -71,12 +95,21 @@ function snapshot(): Snapshot {
 }
 
 /** Runs a handler and always answers with a Result. Known problems become short codes the screens translate. */
-function handle<A extends unknown[], T>(channel: string, fn: (...args: A) => T | Promise<T>) {
+type Gate = 'user' | 'admin' | 'open';
+function handle<A extends unknown[], T>(channel: string, fn: (...args: A) => T | Promise<T>, gate: Gate = 'user') {
   ipcMain.handle(channel, async (_e, ...args): Promise<Result<T>> => {
+    // Nothing about the data is answered without a signed-in session, whatever the screen asks.
+    if (gate !== 'open') {
+      const who = auth.user();
+      if (!who) return { ok: false, error: 'not_signed_in' };
+      if (gate === 'admin' && who.role !== 'admin') return { ok: false, error: 'forbidden' };
+    }
     try {
       return { ok: true, value: await fn(...(args as A)) };
     } catch (err) {
       if (err instanceof StoreError) return { ok: false, error: err.code };
+      if (err instanceof NetworkError) return { ok: false, error: 'offline' };
+      if (err instanceof SetupError) return { ok: false, error: 'not_set_up' };
       log(`${channel} failed: ${(err as Error)?.stack || err}`);
       return { ok: false, error: 'unexpected' };
     }
@@ -86,6 +119,17 @@ function handle<A extends unknown[], T>(channel: string, fn: (...args: A) => T |
 const safeName = (n: unknown, fallback: string) => path.basename(String(n || fallback)).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_') || fallback;
 
 function registerIpc() {
+  ipcMain.handle('auth:state', () => ({ ok: true, value: auth.state() }));
+  ipcMain.handle('auth:login', (_e, who: unknown, password: unknown) => auth.login(String(who ?? ''), String(password ?? '')));
+  ipcMain.handle('auth:logout', async () => { await auth.logout(); return { ok: true, value: true }; });
+  const adminCall = async (r: Promise<any>) => { const x = await r; if (!x || x.ok !== true) throw new StoreError(String(x?.error || 'unexpected')); return x; };
+  handle('admin:state', async (): Promise<AdminState> => {
+    const x = await adminCall(authClient.adminState(auth.token()!));
+    return { disabled: !!x.disabled, message: String(x.message ?? ''), users: Array.isArray(x.users) ? x.users : [] };
+  }, 'admin');
+  handle('admin:setActive', async (username: string, active: boolean) => { await adminCall(authClient.adminSetActive(auth.token()!, String(username), !!active)); return true as const; }, 'admin');
+  handle('admin:setDisabled', async (disabled: boolean, message: string) => { await adminCall(authClient.adminSetDisabled(auth.token()!, !!disabled, String(message ?? ''))); return true as const; }, 'admin');
+
   handle('app:snapshot', () => snapshot());
 
   handle('member:save', (m: MemberInput) => { store.saveMember(m); return snapshot(); });
@@ -192,6 +236,11 @@ async function start() {
   store.ensureDailyBackup();
   registerIpc();
   createWindow();
+  // 12-hour limit (every 15 seconds, works offline) and the online check for deactivation / kill switch (every minute, and on waking from sleep)
+  setInterval(() => { auth.expireIfDue(); }, devNumber('BFB_TICK_MS', 15_000));
+  setInterval(() => { void auth.check(); }, devNumber('BFB_CHECK_MS', 60_000));
+  powerMonitor.on('resume', () => { if (!auth.expireIfDue()) void auth.check(); });
+  app.on('before-quit', () => { void auth.logout(); });
 }
 
 // Two copies writing the same data file would overwrite each other's changes.

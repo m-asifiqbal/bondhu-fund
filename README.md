@@ -7,6 +7,7 @@ A free, very simple edition of Bondhu Fund for a member savings society. It does
 - **Fines**: a late-payment fine book per member: charged, collected, waived, outstanding.
 - **Expenses**: what the society spent, by month, with a total.
 - **Home**: four plain numbers: **total collection**, **this month's collection**, **total expenses** and **balance in hand**. No graphs.
+- **Sign-in and control**: a Supabase-backed login (admin and user), a remote on/off switch, per-user deactivation, 12-hour auto sign-out and a fresh sign-in on every start. See [docs/AUTH.md](docs/AUTH.md).
 - **Portable**: one `.exe`, no installer, works offline. Data is kept in a folder beside the `.exe`. 64-bit and 32-bit files.
 - **Backup**: local only. Nothing is ever sent over the internet.
 
@@ -66,6 +67,7 @@ balance = charged − collected − waived
 
 ## Using it
 
+0. Once, by the administrator: set up Supabase (see [docs/AUTH.md](docs/AUTH.md)). Everyone then signs in with their own account, with the internet on.
 1. Copy `BondhuFund-Basic-Portable-<version>-x64.exe` (64-bit) or `...-ia32.exe` (32-bit) to a folder or a USB stick and double-click it. Not sure which? The `-both` file chooses by itself but is twice the size.
 2. **Members → New member** for each member.
 3. **Monthly entries → New entry** for every deposit (or **Add** beside a member's row).
@@ -91,7 +93,7 @@ copy the `.exe` together with that folder. If the `.exe` sits somewhere Windows 
 
 ```bash
 npm install
-npm test            # accounting rules, data store, backup/restore, date and CSV helpers
+npm test            # accounting rules, data store, sign-in session logic, and the Supabase SQL on a real Postgres engine
 npm run typecheck
 npm run electron:dev   # live-reload dev app (uses %APPDATA%\Bondhu Fund Basic\data)
 npm run dist        # builds release/BondhuFund-Basic-Portable-<version>-x64.exe and -ia32.exe (and one combined file)
@@ -115,6 +117,6 @@ and months as `YYYY-MM`.
 
 ## Not included on purpose
 
-Sign-in and user roles (anyone who can open the `.exe` can edit, so keep it on a trusted PC or USB stick), final
+Final
 settlement and member exit, loans, investments, charts and dashboards, Excel member import, cloud or Google
 backup, licensing.

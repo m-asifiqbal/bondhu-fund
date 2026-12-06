@@ -1,7 +1,7 @@
 {
   "name": "bondhu-fund-basic",
   "productName": "Bondhu Fund Basic",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Bondhu Fund Basic - a free, very simple member subscription ledger. Portable, offline, local backup only.",
   "author": "Bondhu Fund",
   "homepage": "https://www.iqballabs.com",
@@ -18,7 +18,9 @@
     "start": "cross-env ELECTRON_RUN_AS_NODE= electron .",
     "electron:dev": "npm run build:electron && concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env NODE_ENV=development ELECTRON_RUN_AS_NODE= electron .\"",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
-    "test": "node scripts/run-tests.js"
+    "test": "node scripts/run-tests.js && node scripts/sql-test.js",
+    "test:unit": "node scripts/run-tests.js",
+    "test:sql": "node scripts/sql-test.js"
   },
   "build": {
     "appId": "org.bondhufund.basic",
@@ -59,8 +61,8 @@
       "bn"
     ]
   },
-  "dependencies": {},
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@fontsource/inter": "^5.1.0",
     "@fontsource/noto-sans-bengali": "^5.1.0",
     "@types/node": "^20.11.0",

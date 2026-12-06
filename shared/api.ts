@@ -1,7 +1,19 @@
+import type { AdminState, AuthState } from './auth';
 import type { BackupFile, EntryInput, ExpenseInput, MemberInput, Result, Settings, Snapshot } from './types';
 
 /** What the preload script exposes to the screens as `window.api`. Every call resolves to a Result, never throws. */
 export interface Api {
+  /** Signing in. The session lives in the main process only; closing the app signs out, and it ends by itself after 12 hours. */
+  authState(): Promise<Result<AuthState>>;
+  signIn(login: string, password: string): Promise<Result<AuthState>>;
+  signOut(): Promise<Result<true>>;
+  /** Called when the session ends by itself (12 hours, deactivated, app switched off). Returns an unsubscribe function. */
+  onAuthEnded(cb: (reason: string) => void): () => void;
+  /** Admin only, and needs the internet. */
+  adminState(): Promise<Result<AdminState>>;
+  adminSetActive(username: string, active: boolean): Promise<Result<true>>;
+  adminSetDisabled(disabled: boolean, message: string): Promise<Result<true>>;
+
   snapshot(): Promise<Result<Snapshot>>;
   saveMember(m: MemberInput): Promise<Result<Snapshot>>;
   deleteMember(id: number): Promise<Result<Snapshot>>;

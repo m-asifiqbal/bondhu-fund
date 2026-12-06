@@ -2,8 +2,22 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { Api } from '../shared/api';
 
 const call = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
+import type { Result } from '../shared/types';
+import type { AuthState, AdminState } from '../shared/auth';
 
 const api: Api = {
+  authState: () => call('auth:state') as Promise<Result<AuthState>>,
+  signIn: (login, password) => call('auth:login', login, password) as Promise<Result<AuthState>>,
+  signOut: () => call('auth:logout') as Promise<Result<true>>,
+  adminState: () => call('admin:state') as Promise<Result<AdminState>>,
+  adminSetActive: (username, active) => call('admin:setActive', username, active),
+  adminSetDisabled: (disabled, message) => call('admin:setDisabled', disabled, message),
+  onAuthEnded: cb => {
+    const h = (_e: unknown, reason: string) => cb(String(reason));
+    ipcRenderer.on('auth:ended', h);
+    return () => { ipcRenderer.removeListener('auth:ended', h); };
+  },
+
   snapshot: () => call('app:snapshot'),
   saveMember: m => call('member:save', m),
   deleteMember: id => call('member:delete', id),

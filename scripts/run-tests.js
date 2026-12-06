@@ -12,18 +12,22 @@ const root = path.resolve(__dirname, '..');
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bfb-test-'));
 esbuild.buildSync({
   absWorkingDir: root,
-  entryPoints: { accounting: 'shared/accounting.ts', store: 'electron/store.ts', format: 'src/lib/format.ts' },
+  entryPoints: { accounting: 'shared/accounting.ts', store: 'electron/store.ts', format: 'src/lib/format.ts', session: 'electron/session.ts', authclient: 'electron/auth.ts' },
   outdir: out, bundle: true, platform: 'node', format: 'cjs', target: 'node20', logLevel: 'warning',
 });
 const A = require(path.join(out, 'accounting.js'));
 const S = require(path.join(out, 'store.js'));
 const F = require(path.join(out, 'format.js'));
+const SES = require(path.join(out, 'session.js'));
+const AC = require(path.join(out, 'authclient.js'));
 
 let passed = 0;
 const failures = [];
+let chain = Promise.resolve();   // async tests run one after another, in order
 function test(name, fn) {
-  try { fn(); passed++; console.log('  ok   ' + name); }
-  catch (e) { failures.push(name); console.log('  FAIL ' + name + '\n       ' + (e && e.message || e)); }
+  const ok = () => { passed++; console.log('  ok   ' + name); };
+  const bad = e => { failures.push(name); console.log('  FAIL ' + name + '\n       ' + (e && e.message || e)); };
+  chain = chain.then(() => { try { const r = fn(); return r && r.then ? r.then(ok, bad) : ok(); } catch (e) { bad(e); } });
 }
 const code = fn => { try { fn(); } catch (e) { return e.code || e.message; } return null; };
 
@@ -175,6 +179,189 @@ test('CSV cells are quoted correctly and cannot run as spreadsheet formulas', ()
   assert.equal(F.csvCell('+8801700000000'), '+8801700000000');   // a phone number stays a phone number
   assert.equal(F.csvCell(-5), '-5');
   assert.equal(F.toCsv([['No', 'Name'], [1, 'স্বপ্ন']]), 'No,Name\r\n1,স্বপ্ন');
+});
+
+
+// ---------------------------------------------------------------- sign-in session
+console.log('Sign-in session (12 hours, online or offline)');
+const H = 3600 * 1000;
+const goodReply = (over = {}) => ({ ok: true, token: 't'.repeat(64), expires_at: '2026-12-07T04:00:00Z', server_time: '2026-12-06T16:00:00Z', user: { username: 'test_user', name: 'Test User', role: 'user' }, ...over });
+function rig(opts = {}) {
+  const calls = { login: 0, check: 0, logout: [] };
+  const clock = { w: 1_000_000_000_000, m: 5_000, wall() { return this.w; }, mono() { return this.m; } };
+  const ended = [];
+  const client = {
+    configured: opts.configured !== false,
+    reply: opts.reply !== undefined ? opts.reply : goodReply(), checkReply: { ok: true }, loginErr: null, checkErr: null, delay: 0,
+    async login() { calls.login++; if (this.loginErr) throw this.loginErr; return this.reply; },
+    async check() { calls.check++; if (this.delay) await new Promise(r => setTimeout(r, this.delay)); if (this.checkErr) throw this.checkErr; return this.checkReply; },
+    async logout(t) { calls.logout.push(t); return { ok: true }; },
+  };
+  const sm = new SES.SessionManager(client, clock, 'TEST-PC', r => ended.push(r));
+  const tick = ms => { clock.w += ms; clock.m += ms; };
+  return { sm, client, clock, calls, ended, tick };
+}
+test('a good sign-in starts a session of 12 hours', async () => {
+  const { sm } = rig();
+  const r = await sm.login('  test_user ', 'pw');
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.value.user, { username: 'test_user', name: 'Test User', role: 'user' });
+  assert.equal(r.value.signedIn, true);
+  assert.equal(r.value.remainingMs, 12 * H);
+  assert.equal(sm.user().username, 'test_user');
+});
+test('failures are short codes; a stranger learns nothing extra', async () => {
+  const cases = [
+    [{ ok: false, error: 'invalid' }, 'invalid'], [{ ok: false, error: 'inactive' }, 'inactive'],
+    [{ ok: false, error: 'locked_out', retry_seconds: 540 }, 'locked_out|540'], [{ ok: false, error: 'app_disabled', message: 'Call Iqbal Labs' }, 'app_disabled|Call Iqbal Labs'],
+    [{ ok: false, error: 'something_new' }, 'unexpected'], [null, 'unexpected'],
+    [goodReply({ token: 'short' }), 'unexpected'], [goodReply({ user: { username: 'x', role: 'root' } }), 'unexpected'], [goodReply({ user: null }), 'unexpected'],
+  ];
+  for (const [reply, want] of cases) {
+    const { sm, client } = rig({ reply });
+    const r = await sm.login('u', 'p');
+    assert.deepEqual([r.ok, r.error], [false, want]);
+    assert.equal(sm.user(), null);
+    assert.equal(client.configured, true);
+  }
+});
+test('no connection, an unset-up server and an unconfigured build each have their own message', async () => {
+  let t = rig(); t.client.loginErr = new SES.NetworkError('down');
+  assert.equal((await t.sm.login('u', 'p')).error, 'offline');
+  t = rig(); t.client.loginErr = new SES.SetupError('missing');
+  assert.equal((await t.sm.login('u', 'p')).error, 'not_set_up');
+  t = rig(); t.client.loginErr = new Error('weird');
+  assert.equal((await t.sm.login('u', 'p')).error, 'unexpected');
+  t = rig({ configured: false });
+  assert.equal((await t.sm.login('u', 'p')).error, 'not_configured');
+  assert.equal(t.calls.login, 0);
+  assert.equal(t.sm.state().configured, false);
+});
+test('the session ends exactly at 12 hours, and says so', async () => {
+  const { sm, tick, ended } = rig();
+  await sm.login('u', 'p');
+  tick(12 * H - 1);
+  assert.equal(sm.expireIfDue(), false);
+  assert.equal(sm.state().remainingMs, 1);
+  tick(1);
+  assert.equal(sm.expireIfDue(), true);
+  assert.deepEqual(ended, ['expired']);
+  assert.equal(sm.user(), null);
+  assert.equal(sm.state().signedIn, false);
+  assert.equal(sm.expireIfDue(), false);
+});
+test('setting the PC clock back does not extend the session', async () => {
+  const { sm, clock, ended } = rig();
+  await sm.login('u', 'p');
+  clock.m += 6 * H; clock.w -= 5 * H;                        // 6 real hours pass while the date is moved back 5 hours
+  assert.equal(sm.remainingMs(), 6 * H);
+  clock.m += 6 * H; clock.w -= 5 * H;
+  assert.equal(sm.expireIfDue(), true);
+  assert.deepEqual(ended, ['expired']);
+});
+test('a computer that sleeps through the 12 hours is signed out when it wakes', async () => {
+  const { sm, clock } = rig();
+  await sm.login('u', 'p');
+  clock.w += 13 * H; clock.m += 60_000;                      // the monotonic timer barely moved (sleep), the date jumped
+  assert.equal(sm.expireIfDue(), true);
+});
+test('a server that grants less than 12 hours is respected', async () => {
+  const { sm } = rig({ reply: goodReply({ expires_at: '2026-12-06T17:00:00Z', server_time: '2026-12-06T16:00:00Z' }) });
+  await sm.login('u', 'p');
+  assert.equal(sm.remainingMs(), 1 * H);
+  const long = rig({ reply: goodReply({ expires_at: '2027-01-01T00:00:00Z' }) });
+  await long.sm.login('u', 'p');
+  assert.equal(long.sm.remainingMs(), 12 * H);               // never more than 12 hours
+});
+test('an online check keeps a good session; each refusal reason signs the user out with that reason', async () => {
+  for (const [reply, want] of [[{ ok: false, error: 'inactive' }, 'inactive'], [{ ok: false, error: 'expired' }, 'expired'], [{ ok: false, error: 'ended' }, 'ended'],
+    [{ ok: false, error: 'invalid' }, 'invalid'], [{ ok: false, error: 'app_disabled', message: 'Off for now' }, 'app_disabled|Off for now'], [null, 'invalid']]) {
+    const t = rig();
+    await t.sm.login('u', 'p');
+    assert.equal(await t.sm.check(), 'ok');
+    assert.equal(t.sm.user().username, 'test_user');
+    t.client.checkReply = reply;
+    assert.equal(await t.sm.check(), 'ended');
+    assert.deepEqual(t.ended, [want]);
+    assert.equal(t.sm.user(), null);
+    assert.equal(t.calls.logout.length, 1);                  // the server is told, best effort
+  }
+});
+test('offline: a failed check keeps the session going until its 12 hours', async () => {
+  const t = rig();
+  await t.sm.login('u', 'p');
+  t.client.checkErr = new SES.NetworkError('down');
+  assert.equal(await t.sm.check(), 'offline');
+  assert.equal(await t.sm.check(), 'offline');
+  assert.equal(t.sm.user().username, 'test_user');
+  assert.deepEqual(t.ended, []);
+  t.tick(12 * H);
+  assert.equal(t.sm.expireIfDue(), true);
+});
+test('only one check runs at a time, and a check that finishes after sign-out changes nothing', async () => {
+  const t = rig();
+  await t.sm.login('u', 'p');
+  t.client.delay = 20;
+  const [a, b] = await Promise.all([t.sm.check(), t.sm.check()]);
+  assert.deepEqual([a, b], ['ok', 'ok']);
+  assert.equal(t.calls.check, 1);
+  t.client.checkReply = { ok: false, error: 'inactive' };
+  const late = t.sm.check();
+  await t.sm.logout();
+  assert.equal(await late, 'ended');
+  assert.deepEqual(t.ended, []);                              // signing out was the user's own doing, so no "ended" notice
+});
+test('sign-out clears the session and tells the server; checking with no session says ended', async () => {
+  const t = rig();
+  await t.sm.login('u', 'p');
+  await t.sm.logout();
+  assert.equal(t.sm.user(), null);
+  assert.equal(t.sm.token(), null);
+  assert.equal(t.calls.logout.length, 1);
+  assert.equal(await t.sm.check(), 'ended');
+  assert.deepEqual(t.sm.state(), { signedIn: false, user: null, remainingMs: 0, configured: true });
+});
+test('signing in again replaces the old session and releases its token', async () => {
+  const t = rig();
+  await t.sm.login('u', 'p');
+  const first = t.sm.token();
+  t.client.reply = goodReply({ token: 'n'.repeat(64) });
+  await t.sm.login('u', 'p');
+  assert.equal(t.sm.token(), 'n'.repeat(64));
+  assert.deepEqual(t.calls.logout, [first]);
+});
+
+console.log('Supabase client');
+const okFetch = (status, body, seen = []) => async (url, init) => { seen.push({ url, init }); return { status, ok: status >= 200 && status < 300, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) }; };
+test('the client sends only the public key, to the right address, with named arguments', async () => {
+  const seen = [];
+  const c = new AC.AuthClient({ url: 'https://abc.supabase.co/', key: 'sb_publishable_x' }, okFetch(200, { ok: true }, seen));
+  assert.equal(c.configured, true);
+  await c.login('me', 'pw', 'PC');
+  assert.equal(seen[0].url, 'https://abc.supabase.co/rest/v1/rpc/bfb_login');
+  assert.deepEqual(JSON.parse(seen[0].init.body), { p_login: 'me', p_password: 'pw', p_device: 'PC' });
+  assert.deepEqual(Object.keys(seen[0].init.headers).sort(), ['apikey', 'content-type']);   // no Authorization header, no other secret
+  assert.equal(seen[0].init.headers.apikey, 'sb_publishable_x');
+  await c.adminSetDisabled('tok', true, 'm');
+  assert.deepEqual(JSON.parse(seen[1].init.body), { p_token: 'tok', p_disabled: true, p_message: 'm' });
+});
+test('an address that is missing, not a URL, or not encrypted means "not configured"', () => {
+  const f = okFetch(200, {});
+  assert.equal(new AC.AuthClient({ url: '', key: 'k' }, f).configured, false);
+  assert.equal(new AC.AuthClient({ url: 'not a url', key: 'k' }, f).configured, false);
+  assert.equal(new AC.AuthClient({ url: 'http://evil.example.com', key: 'k' }, f).configured, false);   // plain http to the internet is refused
+  assert.equal(new AC.AuthClient({ url: 'https://abc.supabase.co', key: '' }, f).configured, false);
+  assert.equal(new AC.AuthClient({ url: 'http://127.0.0.1:54321', key: 'k' }, f).configured, true);       // this computer only (tests)
+});
+test('errors: missing function, server down, no network, timeout and nonsense each map to the right kind', async () => {
+  const mk = f => new AC.AuthClient({ url: 'https://abc.supabase.co', key: 'k' }, f, 40);
+  await assert.rejects(mk(okFetch(404, { code: 'PGRST202' })).check('t'), e => e instanceof AC.SetupError);
+  await assert.rejects(mk(okFetch(503, 'x')).check('t'), e => e instanceof AC.NetworkError);
+  await assert.rejects(mk(okFetch(429, 'x')).check('t'), e => e instanceof AC.NetworkError);
+  await assert.rejects(mk(async () => { throw new TypeError('fetch failed'); }).check('t'), e => e instanceof AC.NetworkError);
+  await assert.rejects(mk((u, init) => new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))))).check('t'), e => e instanceof AC.NetworkError);
+  await assert.rejects(mk(okFetch(200, 'not json')).check('t'), e => !(e instanceof AC.NetworkError) && !(e instanceof AC.SetupError));
+  await assert.rejects(mk(okFetch(401, { message: 'Invalid API key' })).check('t'), e => !(e instanceof AC.NetworkError));
 });
 
 // ---------------------------------------------------------------- the store
@@ -540,6 +727,8 @@ test('bad expenses or waivers in a restore file are refused', () => {
   assert.equal(code(() => S.parseDb(JSON.stringify({ ...base, expenses: 'nope' }))), 'restore_invalid');
 });
 
-fs.rmSync(out, { recursive: true, force: true });
-console.log(`\n${passed} passed, ${failures.length} failed`);
-if (failures.length) { console.log('Failed: ' + failures.join('; ')); process.exit(1); }
+chain.then(() => {
+  fs.rmSync(out, { recursive: true, force: true });
+  console.log(`\n${passed} passed, ${failures.length} failed`);
+  if (failures.length) { console.log('Failed: ' + failures.join('; ')); process.exit(1); }
+});
