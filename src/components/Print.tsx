@@ -2,6 +2,7 @@ import React from 'react';
 import { FileDown, FileSpreadsheet, Printer } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { toCsv } from '../lib/format';
+import { orgDisplay } from '../lib/brand';
 import logo from '../assets/logo.jpg';
 
 /** Only visible on paper / PDF: logo, organisation name, the title and the date it was prepared. */
@@ -12,7 +13,7 @@ export function PrintHeader({ title }: { title: string }) {
       <div className="flex items-center gap-4 border-b-2 border-slate-900 pb-2">
         <img src={logo} alt="" className="h-16 w-16 object-contain" />
         <div>
-          <div className="text-[22px] font-black leading-tight">{snap.settings.orgName}</div>
+          <div className="text-[22px] font-black leading-tight">{orgDisplay(snap.settings.orgName, t)}</div>
           <div className="text-[13px] font-bold mt-0.5">{title}</div>
         </div>
       </div>
@@ -31,6 +32,7 @@ export function PrintSignatures() {
           <div key={k}><div className="border-t border-slate-700 pt-1">{t(k)}</div></div>
         ))}
       </div>
+      <div className="mt-12 border-t border-slate-400 pt-2 text-center text-[11px] font-bold text-slate-700">{t('brand.motto')}</div>
     </div>
   );
 }

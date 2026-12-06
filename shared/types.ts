@@ -29,6 +29,8 @@ export interface Member {
   joined: string;
   /** Monthly subscription this member is expected to pay (Taka). */
   monthly: number;
+  /** Money this member had already deposited before using the app (the carried-forward "জের"). It counts in the total collection and starts the ledger. */
+  opening: number;
   /** An inactive member is hidden from the monthly sheet. Their history is kept. */
   active: boolean;
   createdAt: string;
@@ -83,6 +85,7 @@ export interface MemberInput {
   occupation: string;
   joined: string;
   monthly: number;
+  opening?: number;
   active: boolean;
 }
 

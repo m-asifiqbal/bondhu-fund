@@ -15,7 +15,7 @@ export function Members() {
   const [edit, setEdit] = useState<Member | 'new' | null>(null);
   const [ledgerId, setLedgerId] = useState<number | null>(null);
 
-  const totals = useMemo(() => totalsByMember(snap.entries), [snap.entries]);
+  const totals = useMemo(() => totalsByMember(snap.entries, snap.members), [snap.entries, snap.members]);
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return [...snap.members]
@@ -106,11 +106,12 @@ function MemberModal({ member, onClose }: { member: Member | null; onClose: () =
   const [occupation, setOccupation] = useState(member?.occupation ?? '');
   const [monthly, setMonthly] = useState(String(member?.monthly ?? snap.settings.defaultMonthly));
   const [joined, setJoined] = useState(member?.joined ?? monthOf(today));
+  const [opening, setOpening] = useState(String(member?.opening ?? 0));
   const [active, setActive] = useState(member?.active ?? true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const hasEntries = !!member && snap.entries.some(e => e.memberId === member.id);
-  useEffect(() => setError(''), [name, monthly, joined]);
+  useEffect(() => setError(''), [name, monthly, joined, opening]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,8 +119,10 @@ function MemberModal({ member, onClose }: { member: Member | null; onClose: () =
     if (!name.trim()) return setError(t('err.name_required'));
     if (!Number.isInteger(m) || m < 0) return setError(t('err.monthly_invalid'));
     if (!isValidMonth(joined)) return setError(t('err.joined_invalid'));
+    const op = Number(opening === '' ? 0 : opening);
+    if (!Number.isInteger(op) || op < 0) return setError(t('err.opening_invalid'));
     setError(''); setBusy(true);
-    const next = await act(api.saveMember({ id: member?.id, name, mobile, occupation, monthly: m, joined, active }), t('members.saved'));
+    const next = await act(api.saveMember({ id: member?.id, name, mobile, occupation, monthly: m, opening: op, joined, active }), t('members.saved'));
     setBusy(false);
     if (next) { adopt(next); onClose(); }
   };
@@ -163,6 +166,11 @@ function MemberModal({ member, onClose }: { member: Member | null; onClose: () =
           <label className="label" htmlFor="m-joined-m">{t('member.joined')}</label>
           <MonthField id="m-joined" value={joined} onChange={setJoined} />
           <span className="hint">{t('member.joined_hint')}</span>
+        </div>
+        <div className="col-span-2">
+          <label className="label" htmlFor="m-opening">{t('member.opening')}</label>
+          <input id="m-opening" type="number" min={0} step={1} inputMode="numeric" className="input" value={opening} onChange={e => setOpening(e.target.value)} />
+          <span className="hint">{t('member.opening_hint')}</span>
         </div>
         <div className="col-span-2">
           <label className="flex items-center gap-2 text-[13px] font-bold text-slate-800 cursor-pointer">

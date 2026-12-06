@@ -2,7 +2,7 @@
 
 A free, very simple edition of Bondhu Fund for a member savings society. It does only the basics:
 
-- **Members**: add a member, rename or edit them, open their ledger. No final settlement.
+- **Members**: add a member (with an **opening balance** if they had already deposited before using the app), rename or edit them, open their ledger. No final settlement.
 - **Entries**: basic deposit accounting that follows the Swapno Bilash Ekota Songho documents (below).
 - **Fines**: a late-payment fine book per member: charged, collected, waived, outstanding.
 - **Expenses**: what the society spent, by month, with a total.
@@ -11,7 +11,7 @@ A free, very simple edition of Bondhu Fund for a member savings society. It does
 - **Portable**: one `.exe`, no installer, works offline. Data is kept in a folder beside the `.exe`. 64-bit and 32-bit files.
 - **Backup**: local only. Nothing is ever sent over the internet.
 
-Bangla by default, English at one click. Runs on Windows 10 and 11, 32-bit (`-ia32`) and 64-bit (`-x64`). Windows 7 is not supported (the app uses Electron 35, which needs Windows 10 or newer).
+Bangla by default, English at one click. The sign-in page and the sidebar carry the society's name (স্বপ্ন বিলাস একতা সংঘ / Shopno Bilash Ekota Shongho) and its motto ("স্বচ্ছতা, নিরপেক্ষতা ও জবাবদিহিতামূলক একটি আদর্শ সংগঠন" / "An exemplary organization characterized by transparency, impartiality, and accountability"); every printed sheet ends with the motto. Runs on Windows 10 and 11, 32-bit (`-ia32`) and 64-bit (`-x64`). Windows 7 is not supported (the app uses Electron 35, which needs Windows 10 or newer).
 
 > This is the `basic_application_z` branch. It was written fresh on the same stack as Bondhu Fund (Electron, React,
 > TypeScript, Tailwind) and shares **no code, data folder or app id** with the full app, so both can be installed on one
@@ -32,6 +32,13 @@ Bangla by default, English at one click. Runs on Windows 10 and 11, 32-bit (`-ia
 
 The monthly sheet and ledger reproduce the society's figures: the November 2025 sheet totals ৳84,100 and member No. 1's
 ledger runs ৳2,000 → 4,000 → 8,000 → 10,000 → 12,315 (both are in the test suite, with made-up names).
+
+### Opening balance
+
+When adding a member you can enter what they had already deposited before the app (the carried-forward "জের" on the society's ID sheets). It is
+added to **total collection** and to the **balance in hand**, it starts the member's **ledger** (the running total begins there), and it is
+shown on its own line in the ledger. It is *not* part of any month's collection, and it does not change unpaid months or fines. It can be
+corrected later by editing the member.
 
 ### Expenses and the balance
 

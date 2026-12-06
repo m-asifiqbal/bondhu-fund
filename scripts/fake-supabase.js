@@ -13,6 +13,8 @@ async function startFakeSupabase({ port = 0, key = 'test-publishable-key', extra
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec('create role anon nologin; create role authenticated nologin; create schema if not exists extensions;');
   await db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'basic_auth.sql'), 'utf8'));
+  // stand-in for the full app's bf_is_admin() (docs/supabase/license.sql): true only for the fake owner token below
+  await db.exec("create or replace function public.bf_is_admin() returns boolean language sql stable as $$ select coalesce(current_setting('test.owner', true), '') = 'yes' $$; grant execute on function public.bf_is_admin() to anon, authenticated;");
   if (extraSql) await db.exec(extraSql);
   // PGlite is single-connection: run one query at a time
   let chain = Promise.resolve();
@@ -35,12 +37,16 @@ async function startFakeSupabase({ port = 0, key = 'test-publishable-key', extra
       try { args = JSON.parse(raw || '{}'); } catch { return send(400, { message: 'bad json' }); }
       const keys = Object.keys(args);
       if (!/^bfb_[a-z_]+$/.test(name) || keys.some(k => !/^p_[a-z_]+$/.test(k))) return send(404, { code: 'PGRST202', message: 'Could not find the function' });
-      // like PostgREST: the call runs as the "anon" database role, so only what anon may execute is reachable
+      // like PostgREST: the call runs as the "anon" role, or as "authenticated" when a Supabase user's token is sent.
+      // Test tokens: "owner-token" is a signed-in owner (bf_is_admin() true), "user-token" a signed-in non-owner.
+      const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      const role = bearer ? 'authenticated' : 'anon';
       exclusive(async () => {
         const sql = `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')}) as r`;
-        await db.exec('set role anon');
+        await db.exec(`set role ${role}`);
+        await db.query("select set_config('test.owner', $1, false)", [bearer === 'owner-token' ? 'yes' : 'no']);
         try { return (await db.query(sql, keys.map(k => args[k]))).rows[0].r; }
-        finally { await db.exec('reset role'); }
+        finally { await db.exec('reset role'); await db.exec("select set_config('test.owner', '', false)"); }
       }).then(v => send(200, v), e => (/does not exist|No function/i.test(e.message) ? send(404, { code: 'PGRST202', message: e.message })
         : /permission denied/i.test(e.message) ? send(403, { message: e.message }) : send(400, { message: String(e.message) })));
     });

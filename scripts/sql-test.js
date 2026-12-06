@@ -231,6 +231,56 @@ async function test(name, fn) {
     assert.equal((await call('pg_sleep', { p_x: 1 }, fake.key)).status, 404);
   });
 
+
+  console.log('Owner control (from the full Bondhu Fund app, with the Supabase owner login)');
+  const owner = (name, bearer, body) => fetch(`${fake.url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: fake.key, ...(bearer ? { authorization: 'Bearer ' + bearer } : {}) }, body: JSON.stringify(body || {}) })
+    .then(async r => ({ status: r.status, body: await r.json().catch(() => null) }));
+  await test('the owner can read the state, switch the app off and on, and activate or deactivate a user', async () => {
+    await reset();
+    const u = await login('test_user', 'UserPass#1');
+    const st = await owner('bfb_owner_state', 'owner-token');
+    assert.equal(st.body.ok, true);
+    assert.deepEqual(st.body.users.map(x => x.username), ['test_admin', 'test_user']);
+    assert.ok(!/password|$2[aby]$|token/i.test(JSON.stringify(st.body)));
+    assert.equal((await owner('bfb_owner_set_disabled', 'owner-token', { p_disabled: true, p_message: 'Owner says stop' })).body.ok, true);
+    assert.deepEqual(await login('test_user', 'UserPass#1'), { ok: false, error: 'app_disabled', message: 'Owner says stop' });
+    assert.equal((await rpc('bfb_check', u.token)).ok, false);
+    assert.equal((await login('test_admin', 'AdminPass#1')).ok, true);
+    assert.equal((await owner('bfb_owner_set_disabled', 'owner-token', { p_disabled: false, p_message: '' })).body.ok, true);
+    const u2 = await login('test_user', 'UserPass#1');
+    assert.equal(u2.ok, true);
+    assert.equal((await owner('bfb_owner_set_active', 'owner-token', { p_username: 'test_user', p_active: false })).body.ok, true);
+    assert.equal((await rpc('bfb_check', u2.token)).ok, false);
+    assert.equal((await login('test_user', 'UserPass#1')).error, 'inactive');
+    assert.equal((await owner('bfb_owner_set_active', 'owner-token', { p_username: 'test_user', p_active: true })).body.ok, true);
+    assert.equal((await login('test_user', 'UserPass#1')).ok, true);
+    assert.deepEqual((await owner('bfb_owner_set_active', 'owner-token', { p_username: 'ghost', p_active: false })).body, { ok: false, error: 'not_found' });
+  });
+  await test('a signed-in Supabase user who is not the owner is refused, and changes nothing', async () => {
+    await reset();
+    for (const [fn, body] of [['bfb_owner_state', {}], ['bfb_owner_set_disabled', { p_disabled: true, p_message: 'x' }], ['bfb_owner_set_active', { p_username: 'test_user', p_active: false }]]) {
+      const r = await owner(fn, 'user-token', body);
+      assert.deepEqual(r.body, { ok: false, error: 'forbidden' }, fn);
+    }
+    assert.equal((await q('select disabled from public.bfb_settings'))[0].disabled, false);
+    assert.equal((await q("select active from public.bfb_users where username = 'test_user'"))[0].active, true);
+  });
+  await test('the public (publishable) key alone cannot use the owner functions at all', async () => {
+    for (const [fn, body] of [['bfb_owner_state', {}], ['bfb_owner_set_disabled', { p_disabled: true, p_message: 'x' }], ['bfb_owner_set_active', { p_username: 'test_user', p_active: false }]]) {
+      const r = await owner(fn, '', body);
+      assert.ok([401, 403, 404].includes(r.status), fn + ' answered ' + r.status);
+    }
+    assert.equal((await q('select disabled from public.bfb_settings'))[0].disabled, false);
+  });
+  await test('the admin page and the owner page show the same state (one shared builder)', async () => {
+    await reset();
+    const a = await login('test_admin', 'AdminPass#1');
+    const x = await rpc('bfb_admin_state', a.token);
+    const y = (await owner('bfb_owner_state', 'owner-token')).body;
+    assert.deepEqual(Object.keys(x).sort(), Object.keys(y).sort());
+    assert.deepEqual(x.users.map(u => u.username), y.users.map(u => u.username));
+  });
+
   await fake.close();
   console.log(`\n${passed} passed, ${failures.length} failed`);
   if (failures.length) { console.log('Failed: ' + failures.join('; ')); process.exit(1); }

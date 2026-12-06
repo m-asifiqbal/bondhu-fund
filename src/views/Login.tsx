@@ -64,10 +64,10 @@ export function Login({ reason, onSignedIn }: { reason: string; onSignedIn: (s: 
         <div className="absolute -left-16 bottom-10 w-72 h-72 rounded-full bg-brand-200/10" />
         <div className="relative flex items-center gap-3">
           <div className="w-14 h-14 rounded-2xl bg-white p-1.5"><img src={logo} alt="" className="w-full h-full object-contain" /></div>
-          <div className="text-lg font-black leading-tight">{t('app.name')}</div>
+          <div className="text-xl font-black leading-tight">{t('brand.org')}</div>
         </div>
         <div className="relative max-w-md">
-          <h1 className="text-[34px] font-black leading-tight">{lang === 'bn' ? 'প্রতিটি টাকার হিসাব, এক জায়গায়।' : 'Every taka accounted for.'}</h1>
+          <h1 className="text-[30px] font-black leading-snug">{t('brand.motto')}</h1>
           <p className="mt-4 text-sm text-emerald-100/80 leading-relaxed">{lang === 'bn' ? 'সদস্য, মাসিক চাঁদা, জরিমানা ও খরচ: সহজ ও নির্ভুল।' : 'Members, monthly subscriptions, fines and expenses: simple and exact.'}</p>
         </div>
         <div className="relative flex items-center gap-2 text-xs text-emerald-100/70"><ShieldCheck size={15} />{lang === 'bn' ? 'শুধু অনুমোদিত ব্যবহারকারীরা প্রবেশ করতে পারেন।' : 'Authorised users only.'}</div>
@@ -79,7 +79,11 @@ export function Login({ reason, onSignedIn }: { reason: string; onSignedIn: (s: 
         </div>
         <div className="flex-1 flex items-center justify-center px-6 pb-16">
           <form onSubmit={submit} className="w-full max-w-sm" noValidate>
-            <div className="lg:hidden mb-6 flex justify-center"><div className="w-16 h-16 rounded-2xl bg-white p-1.5 shadow"><img src={logo} alt="" className="w-full h-full object-contain" /></div></div>
+            <div className="lg:hidden mb-6 flex flex-col items-center text-center">
+              <div className="w-16 h-16 rounded-2xl bg-white p-1.5 shadow"><img src={logo} alt="" className="w-full h-full object-contain" /></div>
+              <div className="mt-3 text-lg font-black text-slate-900">{t('brand.org')}</div>
+              <div className="mt-1 text-[11px] text-slate-500 leading-snug">{t('brand.motto')}</div>
+            </div>
             <h2 className="text-2xl font-black text-slate-900">{t('auth.title')}</h2>
             <p className="mt-1 text-[13px] text-slate-600">{t('auth.sub')}</p>
 

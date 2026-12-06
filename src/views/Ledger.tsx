@@ -8,12 +8,13 @@ import type { Member } from '../../shared/types';
 /** One member's ledger, laid out like the society's ID sheet: month, deposit date, method, deposit, carried-forward total. */
 export function Ledger({ member, onBack }: { member: Member; onBack: () => void }) {
   const { snap, t, f } = useApp();
-  const rows = useMemo(() => ledgerOf(snap.entries, member.id), [snap.entries, member.id]);
-  const total = rows.length ? rows[rows.length - 1].running : 0;
+  const rows = useMemo(() => ledgerOf(snap.entries, member.id, member.opening), [snap.entries, member.id, member.opening]);
+  const total = rows.length ? rows[rows.length - 1].running : member.opening;
   const heading = t('ledger.for', { no: f.digits(String(member.no)), name: member.name });
 
   const csv = () => [
     ['ID No', 'Name', 'Month', 'Deposit date', 'Method', 'Amount', 'Fine', 'Running total'],
+    ...(member.opening > 0 ? [[member.no, member.name, '', '', 'Opening balance', member.opening, '', member.opening]] : []),
     ...rows.map(r => [member.no, member.name, r.entry.month, r.entry.date, r.entry.method, r.entry.amount, r.entry.fine, r.running]),
   ];
 
@@ -39,7 +40,14 @@ export function Ledger({ member, onBack }: { member: Member; onBack: () => void 
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={6} className="text-center text-slate-500 py-8">{t('ledger.empty')}</td></tr>}
+            {member.opening > 0 && (
+              <tr data-testid="opening-row">
+                <td className="font-semibold" colSpan={3}>{t('ledger.opening')}</td>
+                <td className="num">{f.money(member.opening)}</td><td />
+                <td className="num font-semibold">{f.money(member.opening)}</td>
+              </tr>
+            )}
+            {rows.length === 0 && member.opening === 0 && <tr><td colSpan={6} className="text-center text-slate-500 py-8">{t('ledger.empty')}</td></tr>}
             {rows.map(({ entry, running }) => (
               <tr key={entry.id}>
                 <td className="font-semibold">{f.month(entry.month)}</td>
@@ -51,7 +59,7 @@ export function Ledger({ member, onBack }: { member: Member; onBack: () => void 
               </tr>
             ))}
           </tbody>
-          {rows.length > 0 && (
+          {(rows.length > 0 || member.opening > 0) && (
             <tfoot>
               <tr className="bg-slate-50 font-black">
                 <td colSpan={5} className="px-3 py-3 text-right">{t('ledger.total')}</td>

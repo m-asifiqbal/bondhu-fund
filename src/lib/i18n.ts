@@ -2,6 +2,8 @@ import type { Lang } from '../../shared/types';
 
 /** Every word on screen, as [Bangla, English]. Keeping the pair together makes a missing translation easy to spot. */
 const D: Record<string, [string, string]> = {
+  'brand.org': ['স্বপ্ন বিলাস একতা সংঘ', 'Shopno Bilash Ekota Shongho'],
+  'brand.motto': ['স্বচ্ছতা, নিরপেক্ষতা ও জবাবদিহিতামূলক একটি আদর্শ সংগঠন', 'An exemplary organization characterized by transparency, impartiality, and accountability'],
   'app.name': ['বন্ধু ফান্ড বেসিক', 'Bondhu Fund Basic'],
   'app.loading': ['লোড হচ্ছে…', 'Loading…'],
   'app.no_bridge': ['এই পেজটি শুধু ডেস্কটপ অ্যাপের ভেতরে চলে।', 'This page only works inside the desktop app.'],
@@ -230,6 +232,10 @@ const D: Record<string, [string, string]> = {
   'member.joined_hint': ['এই মাসের আগের কোনো মাস বকেয়া ধরা হবে না।', 'Months before this are never counted as unpaid.'],
   'member.active': ['সক্রিয় সদস্য', 'Active member'],
   'member.active_hint': ['নিষ্ক্রিয় সদস্য মাসিক তালিকায় দেখা যায় না, কিন্তু তার হিসাব থেকে যায়।', 'An inactive member is hidden from the monthly list, but their history is kept.'],
+  'member.opening': ['শুরুর জমা / জের (৳)', 'Opening balance (৳)'],
+  'member.opening_hint': ['এই অ্যাপ ব্যবহারের আগে এই সদস্য যত টাকা জমা দিয়েছেন (আগের জের)। এটি মোট সংগ্রহে যোগ হবে এবং খতিয়ান এখান থেকে শুরু হবে। না থাকলে ০।', 'What this member had already deposited before using the app (the carried-forward amount). It is added to the total collection and starts their ledger. Leave 0 if none.'],
+  'ledger.opening': ['জের (শুরুর জমা)', 'Opening balance (carried forward)'],
+  'home.total_sub_opening': ['শুরু থেকে এখন পর্যন্ত, শুরুর জমা {amount} সহ', 'Since the beginning, including opening balances of {amount}'],
   'member.id_no': ['আইডি নং', 'ID No.'],
 
   'ledger.title': ['সদস্যের হিসাব খতিয়ান', 'Member ledger'],
@@ -284,6 +290,7 @@ const D: Record<string, [string, string]> = {
   'err.name_required': ['নাম লিখুন।', 'Please enter a name.'],
   'err.name_duplicate': ['এই নামে আরেকজন সদস্য আছেন। নামের সাথে পেশা বা পদবি যোগ করে আলাদা করুন।', 'Another member already has this name. Add a title or occupation to tell them apart.'],
   'err.mobile_invalid': ['মোবাইল নম্বর সঠিক নয়।', 'The mobile number is not valid.'],
+  'err.opening_invalid': ['শুরুর জমা ০ বা তার বেশি পূর্ণ সংখ্যা হতে হবে।', 'The opening balance must be a whole number, 0 or more.'],
   'err.monthly_invalid': ['মাসিক চাঁদা পূর্ণ সংখ্যায় লিখুন।', 'Enter the monthly subscription as a whole number.'],
   'err.joined_invalid': ['চাঁদা শুরুর মাস সঠিক নয়।', 'The first subscription month is not valid.'],
   'err.member_not_found': ['সদস্যকে পাওয়া যায়নি।', 'Member not found.'],

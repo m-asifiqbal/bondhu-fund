@@ -10,6 +10,7 @@ import { Fines } from './views/Fines';
 import { Expenses } from './views/Expenses';
 import { Settings } from './views/Settings';
 import { Admin } from './views/Admin';
+import { orgDisplay } from './lib/brand';
 import logo from './assets/logo.jpg';
 
 const NAV: { view: View; key: string; icon: React.ReactNode; admin?: boolean }[] = [
@@ -38,7 +39,8 @@ function Shell() {
       <aside className="no-print w-[236px] shrink-0 bg-side text-side-text flex flex-col overflow-y-auto">
         <div className="px-5 pt-6 pb-5 flex flex-col items-center text-center">
           <div className="w-20 h-20 rounded-2xl bg-white p-1.5 shadow"><img src={logo} alt="" className="w-full h-full object-contain" /></div>
-          <div className="mt-3 text-[14px] font-black text-white leading-snug">{snap.settings.orgName}</div>
+          <div className="mt-3 text-[14px] font-black text-white leading-snug">{orgDisplay(snap.settings.orgName, t)}</div>
+          <div className="mt-1.5 text-[10px] leading-snug opacity-70">{t('brand.motto')}</div>
         </div>
         <nav className="px-3 flex-1 space-y-1">
           {NAV.filter(n => !n.admin || user.role === 'admin').map(n => (

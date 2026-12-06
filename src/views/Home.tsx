@@ -1,13 +1,14 @@
 import React from 'react';
 import { Plus, Users } from 'lucide-react';
 import { useApp } from '../lib/app';
-import { fundBalance, monthCollection, monthExpenses, monthOf, totalCollection, totalExpenses } from '../../shared/accounting';
+import { fundBalance, monthCollection, monthExpenses, monthOf, totalCollection, totalExpenses, totalOpening } from '../../shared/accounting';
 
 /** Deliberately bare: four plain numbers and a button to record a deposit. No charts. */
 export function Home() {
   const { snap, t, f, today, go, entryForm } = useApp();
   const month = monthOf(today);
-  const balance = fundBalance(snap.entries, snap.expenses);
+  const balance = fundBalance(snap.entries, snap.expenses, snap.members);
+  const opening = totalOpening(snap.members);
 
   const Tile = ({ label, value, sub, id, tone = 'text-brand-700' }: { label: string; value: string; sub: string; id: string; tone?: string }) => (
     <div className="card p-6">
@@ -25,7 +26,7 @@ export function Home() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Tile id="total" label={t('home.total')} value={f.money(totalCollection(snap.entries))} sub={t('home.total_sub')} />
+        <Tile id="total" label={t('home.total')} value={f.money(totalCollection(snap.entries, snap.members))} sub={opening > 0 ? t('home.total_sub_opening', { amount: f.money(opening) }) : t('home.total_sub')} />
         <Tile id="month" label={t('home.month')} value={f.money(monthCollection(snap.entries, month))} sub={t('home.month_sub', { month: f.month(month) })} />
         <Tile id="expenses" label={t('home.expenses')} value={f.money(totalExpenses(snap.expenses))} sub={t('home.expenses_sub', { amount: f.money(monthExpenses(snap.expenses, month)) })} tone="text-slate-800" />
         <Tile id="balance" label={t('home.balance')} value={(balance < 0 ? '−' : '') + f.money(Math.abs(balance))} sub={t('home.balance_sub')} tone={balance < 0 ? 'text-rose-700' : 'text-brand-700'} />

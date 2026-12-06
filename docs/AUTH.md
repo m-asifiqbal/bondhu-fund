@@ -30,8 +30,12 @@ The admin account is never blocked by the kill switch and is the only one that s
 | **Wrong passwords** | 5 in a row lock that account for 10 minutes. |
 | **Nothing is deleted** | Deactivating or switching off never touches the data on any computer. |
 
-Control from **inside the app**: sign in as the admin → **Admin**. From **Supabase**: Table Editor → `bfb_users.active`, or `bfb_settings.disabled`
-and `bfb_settings.message`. Both do the same thing.
+Control from **inside this app**: sign in as the admin → **Admin**. From the **full Bondhu Fund app**: Settings → *Shopno Bilash Ekota Shongho: free Basic app*
+(only the owner, `iqbal_labs`; it reuses the Supabase login of License Control, so no extra password; branch `feature/ekota-remote-control`).
+From **Supabase**: Table Editor → `bfb_users.active`, or `bfb_settings.disabled` and `bfb_settings.message`. All three do the same thing.
+
+The owner functions (`bfb_owner_state`, `bfb_owner_set_disabled`, `bfb_owner_set_active`) are part of `basic_auth.sql`; run the file again after updating to get them.
+They can be called only by a signed-in Supabase user and each call checks `bf_is_admin()`, so neither the app's public key nor another Supabase user can use them.
 
 ## What it cannot do
 

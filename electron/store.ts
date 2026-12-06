@@ -43,7 +43,7 @@ export function parseDb(raw: string): DbFile {
     if (!m || !isInt(m.id, 1, 1e9) || ids.has(m.id) || !isInt(m.no, 1, 1e9)) return fail('restore_invalid');
     ids.add(m.id);
     if (!clean(m.name, 100) || !isValidMonth(m.joined) || !isInt(m.monthly, 0, MAX_MONEY)) return fail('restore_invalid');
-    return { id: m.id, no: m.no, name: clean(m.name, 100), mobile: clean(m.mobile, 20), occupation: clean(m.occupation, 100), joined: m.joined, monthly: m.monthly, active: m.active !== false, createdAt: String(m.createdAt || nowISO()) };
+    return { id: m.id, no: m.no, name: clean(m.name, 100), mobile: clean(m.mobile, 20), occupation: clean(m.occupation, 100), joined: m.joined, monthly: m.monthly, opening: m.opening === undefined ? 0 : isInt(m.opening, 0, MAX_MONEY) ? m.opening : fail('restore_invalid'), active: m.active !== false, createdAt: String(m.createdAt || nowISO()) };
   });
   const entryIds = new Set<number>();
   const entries: Entry[] = o.entries.map((e: any): Entry => {
@@ -150,11 +150,13 @@ export class Store {
     const mobile = clean(input.mobile, 20);
     if (mobile && !/^[0-9+\-\s()]{6,20}$/.test(mobile)) fail('mobile_invalid');
     if (!isInt(input.monthly, 0, MAX_MONEY)) fail('monthly_invalid');
+    const opening = input.opening ?? 0;
+    if (!isInt(opening, 0, MAX_MONEY)) fail('opening_invalid');
     if (!isValidMonth(input.joined)) fail('joined_invalid');
     return this.mutate(db => {
       const clash = db.members.find(m => m.id !== input.id && m.name.toLowerCase() === name.toLowerCase());
       if (clash) fail('name_duplicate');
-      const fields = { name, mobile, occupation: clean(input.occupation, 100), joined: input.joined, monthly: input.monthly, active: input.active !== false };
+      const fields = { name, mobile, occupation: clean(input.occupation, 100), joined: input.joined, monthly: input.monthly, opening, active: input.active !== false };
       if (input.id !== undefined) {
         const m = db.members.find(x => x.id === input.id);
         if (!m) return fail('member_not_found');

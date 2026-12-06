@@ -727,6 +727,58 @@ test('bad expenses or waivers in a restore file are refused', () => {
   assert.equal(code(() => S.parseDb(JSON.stringify({ ...base, expenses: 'nope' }))), 'restore_invalid');
 });
 
+
+// ---------------------------------------------------------------- opening balance
+console.log('Opening balance (money a member had deposited before the app)');
+const mo = (id, no, opening, extra = {}) => ({ ...member(id, no, 'M' + id), opening, ...extra });
+test('opening balances count in the total collection and the fund balance, but not in any month', () => {
+  const members = [mo(1, 1, 4000), mo(2, 2, 0), mo(3, 3, 1500)];
+  const entries = [mk(1, 1, '2026-10', '2026-10-05', 2000), mk(2, 2, '2026-10', '2026-10-06', 2100, 100)];
+  assert.equal(A.totalOpening(members), 5500);
+  assert.equal(A.totalCollection(entries, members), 9600);                 // 5,500 opening + 4,100 deposits
+  assert.equal(A.totalCollection(entries), 4100);                          // old call without members still works
+  assert.equal(A.monthCollection(entries, '2026-10'), 4100);               // this month's collection is deposits only
+  assert.equal(A.fundBalance(entries, [ex(1, '2026-10-07', 600)], members), 9000);
+  assert.equal(A.totalOpening([member(1, 1, 'No field')]), 0);             // members saved before this feature
+});
+test("a member's ledger and total start from the opening balance (the carry-forward on the ID sheet)", () => {
+  const entries = [mk(1, 1, '2026-01', '2026-01-10', 4000), mk(2, 1, '2026-02', '2026-02-14', 2000), mk(3, 2, '2026-01', '2026-01-10', 99)];
+  const rows = A.ledgerOf(entries, 1, 4000);
+  assert.deepEqual(rows.map(r => r.running), [8000, 10000]);               // jer 4,000 -> 8,000 -> 10,000 as on the ID sheet
+  assert.deepEqual(A.ledgerOf(entries, 1).map(r => r.running), [4000, 6000]);
+  const totals = A.totalsByMember(entries, [mo(1, 1, 4000), mo(2, 2, 0), mo(3, 3, 700)]);
+  assert.deepEqual([totals.get(1), totals.get(2), totals.get(3)], [10000, 99, 700]);
+});
+test('an opening balance does not hide or change unpaid months or fines', () => {
+  const m = mo(1, 1, 50000, { joined: '2026-10' });
+  assert.deepEqual(A.unpaidMonths(m, [], '2026-12-06', 15), ['2026-10', '2026-11']);
+  assert.equal(A.fineRows([m], [], [], '2026-12-06', { dueDay: 15, lateFine: 100 }).length, 2);
+});
+test('adding a member with an opening balance; it defaults to 0; it can be corrected; bad values are refused', () => {
+  const { s, dir } = open();
+  const a = s.saveMember(mi({ opening: 4000 }));
+  assert.equal(a.opening, 4000);
+  assert.equal(s.saveMember(mi({ name: 'No Opening Given' })).opening, 0);
+  assert.equal(code(() => s.saveMember(mi({ name: 'Neg', opening: -1 }))), 'opening_invalid');
+  assert.equal(code(() => s.saveMember(mi({ name: 'Frac', opening: 10.5 }))), 'opening_invalid');
+  assert.equal(code(() => s.saveMember(mi({ name: 'Str', opening: '5' }))), 'opening_invalid');
+  assert.equal(code(() => s.saveMember(mi({ name: 'Huge', opening: 1e10 }))), 'opening_invalid');
+  assert.equal(s.db.members.length, 2);
+  assert.equal(s.saveMember({ ...mi({ opening: 5500 }), id: a.id }).opening, 5500);
+  assert.equal(open(dir).s.db.members[0].opening, 5500);                    // survives reopening
+});
+test('opening balances are part of backups and restores; old files without them open as 0; bad ones are refused', () => {
+  const { s } = open();
+  const a = s.saveMember(mi({ opening: 4000 }));
+  const b = s.backupNow('Manual');
+  s.saveMember({ ...mi({ opening: 1 }), id: a.id });
+  s.restoreBackup(b.fileName);
+  assert.equal(s.db.members[0].opening, 4000);
+  const base = { app: 'bondhu-fund-basic', schema: 1, settings: {}, entries: [] };
+  assert.equal(S.parseDb(JSON.stringify({ ...base, members: [{ id: 1, no: 1, name: 'Old', joined: '2025-10', monthly: 1 }] })).members[0].opening, 0);
+  assert.equal(code(() => S.parseDb(JSON.stringify({ ...base, members: [{ id: 1, no: 1, name: 'Bad', joined: '2025-10', monthly: 1, opening: -5 }] }))), 'restore_invalid');
+});
+
 chain.then(() => {
   fs.rmSync(out, { recursive: true, force: true });
   console.log(`\n${passed} passed, ${failures.length} failed`);

@@ -74,8 +74,11 @@ export const subPart = (e: Entry) => e.amount - e.fine;
 export const sumAmount = (entries: Entry[]) => entries.reduce((a, e) => a + e.amount, 0);
 export const sumFine = (entries: Entry[]) => entries.reduce((a, e) => a + e.fine, 0);
 
-/** Everything ever collected (fines included, as on the printed sheets). */
-export const totalCollection = (entries: Entry[]) => sumAmount(entries);
+/** The opening balances members brought with them (money deposited before the app was used). */
+export const totalOpening = (members: Member[]) => members.reduce((a, m) => a + (m.opening || 0), 0);
+
+/** Everything ever collected: opening balances plus every deposit (fines included, as on the printed sheets). */
+export const totalCollection = (entries: Entry[], members: Member[] = []) => sumAmount(entries) + totalOpening(members);
 
 /** Collection for one subscription month, which is how the monthly deposit sheets are drawn up. */
 export const monthCollection = (entries: Entry[], month: string) => sumAmount(entries.filter(e => e.month === month));
@@ -88,17 +91,19 @@ export function depositNumbers(monthEntries: Entry[]): Map<number, number> {
 
 export interface LedgerRow { entry: Entry; running: number }
 
-/** One member's ledger: oldest first, with the carried-forward total after each deposit. */
-export function ledgerOf(entries: Entry[], memberId: number): LedgerRow[] {
+/** One member's ledger: oldest first, with the carried-forward total after each deposit. The total starts from the opening balance. */
+export function ledgerOf(entries: Entry[], memberId: number, opening = 0): LedgerRow[] {
   const mine = entries
     .filter(e => e.memberId === memberId)
     .sort((a, b) => a.month.localeCompare(b.month) || a.date.localeCompare(b.date) || a.id - b.id);
-  let running = 0;
+  let running = opening;
   return mine.map(entry => ({ entry, running: (running += entry.amount) }));
 }
 
-export function totalsByMember(entries: Entry[]): Map<number, number> {
+/** Each member's total: opening balance plus all deposits. */
+export function totalsByMember(entries: Entry[], members: Member[] = []): Map<number, number> {
   const m = new Map<number, number>();
+  for (const x of members) if (x.opening) m.set(x.id, x.opening);
   for (const e of entries) m.set(e.memberId, (m.get(e.memberId) ?? 0) + e.amount);
   return m;
 }
@@ -158,7 +163,7 @@ export function sheetRows(members: Member[], entries: Entry[], month: string): S
 export const totalExpenses = (expenses: Expense[]) => expenses.reduce((a, e) => a + e.amount, 0);
 export const monthExpenses = (expenses: Expense[], month: string) => totalExpenses(expenses.filter(e => monthOf(e.date) === month));
 /** Money in hand: everything collected (fines included) minus everything spent. */
-export const fundBalance = (entries: Entry[], expenses: Expense[]) => totalCollection(entries) - totalExpenses(expenses);
+export const fundBalance = (entries: Entry[], expenses: Expense[], members: Member[] = []) => totalCollection(entries, members) - totalExpenses(expenses);
 
 // ---------------------------------------------------------------- late fines
 

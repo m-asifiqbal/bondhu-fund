@@ -170,11 +170,11 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------------------------- admin functions (need an admin session)
-create or replace function public.bfb_admin_state(p_token text)
-returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+-- the data the Admin page shows (private helper, shared by the admin and the owner functions)
+create or replace function public.bfb_state_json()
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
 declare s public.bfb_settings;
 begin
-  if public.bfb_admin_session(p_token) is null then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
   select * into s from public.bfb_settings where id = 1;
   return jsonb_build_object('ok', true, 'disabled', s.disabled, 'message', s.message,
     'users', coalesce((select jsonb_agg(jsonb_build_object(
@@ -182,6 +182,14 @@ begin
         'last_login_at', u.last_login_at, 'last_device', u.last_device,
         'signed_in_now', exists (select 1 from public.bfb_sessions x where x.user_id = u.id and x.ended_at is null and x.expires_at > now() and x.last_seen > now() - interval '5 minutes'))
       order by u.role, u.username) from public.bfb_users u), '[]'::jsonb));
+end $$;
+revoke all on function public.bfb_state_json() from public, anon, authenticated;
+
+create or replace function public.bfb_admin_state(p_token text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if public.bfb_admin_session(p_token) is null then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  return public.bfb_state_json();
 end $$;
 
 -- Activate or deactivate a user. Deactivating signs them out at their next check. An admin cannot deactivate themselves.
@@ -213,7 +221,50 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- ---------------------------------------------------------------------------------------------- owner control (from the full Bondhu Fund app)
+-- The owner of the Supabase project (a Supabase user listed in bf_admins, the same one used by License Control in the full app) can
+-- switch this app on/off and activate/deactivate its users without any Basic-app password. These are callable only by a signed-in
+-- Supabase user (role "authenticated"), never by the app's public key, and they check public.bf_is_admin() (created by the full app's
+-- docs/supabase/license.sql) each time. If that function does not exist yet they simply refuse.
+create or replace function public.bfb_owner_state()
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not coalesce(public.bf_is_admin(), false) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  return public.bfb_state_json();
+end $$;
+
+create or replace function public.bfb_owner_set_disabled(p_disabled boolean, p_message text default '')
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not coalesce(public.bf_is_admin(), false) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  update public.bfb_settings set disabled = coalesce(p_disabled, false), message = left(coalesce(p_message, ''), 300), updated_at = now() where id = 1;
+  if coalesce(p_disabled, false) then
+    update public.bfb_sessions set ended_at = now()
+     where ended_at is null and user_id in (select id from public.bfb_users where role <> 'admin');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.bfb_owner_set_active(p_username text, p_active boolean)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare u public.bfb_users;
+begin
+  if not coalesce(public.bf_is_admin(), false) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  select * into u from public.bfb_users where username = lower(btrim(coalesce(p_username, '')));
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  update public.bfb_users set active = coalesce(p_active, false) where id = u.id;
+  if not coalesce(p_active, false) then
+    update public.bfb_sessions set ended_at = now() where user_id = u.id and ended_at is null;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ---------------------------------------------------------------------------------------------- who may call what
 revoke all on function public.bfb_login(text, text, text), public.bfb_check(text), public.bfb_logout(text),
-  public.bfb_admin_state(text), public.bfb_admin_set_active(text, text, boolean), public.bfb_admin_set_disabled(text, boolean, text) from public;
+  public.bfb_admin_state(text), public.bfb_admin_set_active(text, text, boolean), public.bfb_admin_set_disabled(text, boolean, text),
+  public.bfb_owner_state(), public.bfb_owner_set_disabled(boolean, text), public.bfb_owner_set_active(text, boolean) from public;
+-- the desktop app (publishable key = role anon) may use these
 grant execute on function public.bfb_login(text, text, text), public.bfb_check(text), public.bfb_logout(text),
   public.bfb_admin_state(text), public.bfb_admin_set_active(text, text, boolean), public.bfb_admin_set_disabled(text, boolean, text) to anon, authenticated;
+-- only a signed-in Supabase user may use these (and each one still checks bf_is_admin())
+grant execute on function public.bfb_owner_state(), public.bfb_owner_set_disabled(boolean, text), public.bfb_owner_set_active(text, boolean) to authenticated;
