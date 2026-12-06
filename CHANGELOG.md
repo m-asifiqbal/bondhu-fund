@@ -4,6 +4,12 @@ All notable changes, newest first. Dates are commit dates. Detailed notes for th
 
 The database format is unchanged (schema 9) since 2.8.0.
 
+## Unreleased (branch feature/ekota-remote-control)
+
+**Shopno Bilash Ekota Shongho: on/off control for the free Basic app**
+- **Settings → Shopno Bilash Ekota Shongho** (only `iqbal_labs`): set the free Basic app *Active* or *Inactive* for everyone with a message, and *Activate* or *Deactivate* each of its users. Uses the Supabase login already used by License Control. English and Bangla. See [docs/EKOTA_CONTROL.md](docs/EKOTA_CONTROL.md).
+- New `npm run test:ekota`. Needs `docs/supabase/ekota_basic_auth.sql` to be run once in Supabase.
+
 ## 2.9.1, 2026-11-20
 
 **Google Drive: safer sync, a calmer screen, real progress**

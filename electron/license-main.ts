@@ -104,6 +104,10 @@ export function setupLicense(ctx: LicenseCtx) {
     adminRemoveDevice: { system: true, fn: (id: string) => admin.removeDevice(id) },
     adminAddUser: { system: true, fn: (licenseId: string, username: string, note?: string) => admin.addUser(licenseId, username, note) },
     adminRemoveUser: { system: true, fn: (id: string) => admin.removeUser(id) },
+    // Shopno Bilash Ekota Shongho (the free Basic app): its on/off switch and users, for iqbal_labs only
+    ekotaState: { system: true, fn: () => admin.ekotaState() },
+    ekotaSetDisabled: { system: true, fn: (disabled: boolean, message: string) => admin.ekotaSetDisabled(disabled, message) },
+    ekotaSetActive: { system: true, fn: (username: string, active: boolean) => admin.ekotaSetActive(username, active) },
   };
 
   ctx.ipcMain.handle('license:call', (_e, method: string, args: any[]) => ctx.wrap(async () => {

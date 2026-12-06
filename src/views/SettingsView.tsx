@@ -22,6 +22,7 @@ import { imageFileToDataUrl } from '../utils/image';
 import { MONTH_NAMES, BN_MONTHS } from '../utils/date';
 import { SearchableSelect } from '../components/common/SearchableSelect';
 import { AppearanceCard } from '../components/settings/AppearanceCard';
+import { EkotaControlCard } from '../components/settings/EkotaControlCard';
 
 interface FormState {
   organization_name: string;
@@ -52,7 +53,7 @@ const EMPTY: FormState = {
 };
 
 export const SettingsView: React.FC = () => {
-  const { setActiveTab, showToast, triggerRefresh, t, isDarkMode, toggleDarkMode, language, toggleLanguage, settings } = useApp();
+  const { setActiveTab, showToast, triggerRefresh, t, isDarkMode, toggleDarkMode, language, toggleLanguage, settings, canUpload } = useApp();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
@@ -339,6 +340,9 @@ export const SettingsView: React.FC = () => {
           </div>
         </form>
       </div>
+
+      {/* Shopno Bilash Ekota Shongho (the free Basic app): on/off switch and users. iqbal_labs only. */}
+      {canUpload && <EkotaControlCard />}
 
       {/* Appearance: day / night, colour themes, language */}
       <AppearanceCard />

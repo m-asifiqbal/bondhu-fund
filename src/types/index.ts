@@ -491,6 +491,9 @@ export interface LicenseDevice { id: string; license_id: string; install_id: str
 export interface LicenseUser { id: string; license_id: string; username: string; note: string | null; first_seen: string; last_seen: string | null }
 export interface LicensePayment { id: string; license_id: string; amount: number; months: number; days: number; paid_on: string; method: string | null; note: string | null; period_from: string | null; period_to: string | null; created_at: string }
 export interface LicenseAdminState { configured: boolean; enforced: boolean; url: string; account: string | null }
+/** Shopno Bilash Ekota Shongho (the free Basic app), as shown to iqbal_labs in Settings. */
+export interface EkotaUser { username: string; name: string; email: string | null; role: 'admin' | 'user'; active: boolean; last_login_at: string | null; last_device: string | null; signed_in_now: boolean }
+export interface EkotaState { disabled: boolean; message: string; users: EkotaUser[] }
 
 // Fines ---------------------------------------------------------------------------------------------
 export interface FineRow {

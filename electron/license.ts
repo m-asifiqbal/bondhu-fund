@@ -346,6 +346,9 @@ export interface LicenseRow {
   message: string | null; max_devices: number; max_users: number | null; restrict_users: boolean; created_at: string;
   devices: DeviceRow[]; users: UserRow[];
 }
+/** Shopno Bilash Ekota Shongho (the free "Basic" app): what its owner panel shows. */
+export interface EkotaUser { username: string; name: string; email: string | null; role: 'admin' | 'user'; active: boolean; last_login_at: string | null; last_device: string | null; signed_in_now: boolean }
+export interface EkotaState { disabled: boolean; message: string; users: EkotaUser[] }
 export interface PaymentRow { id: string; license_id: string; amount: number; months: number; days: number; paid_on: string; method: string | null; note: string | null; period_from: string | null; period_to: string | null; created_at: string }
 
 const PIN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';           // no 0/O/1/I, so a PIN read out loud is not misheard
@@ -414,6 +417,40 @@ export class LicenseAdmin {
     }
   }
   private one(r: any) { const row = Array.isArray(r) ? r[0] : r; if (!row) throw new LicenseFailure('denied', 'Nothing was changed. This Supabase user is probably not listed in bf_admins (see the last lines of docs/supabase/license.sql).'); return row; }
+
+  // ---- Shopno Bilash Ekota Shongho (the free Basic app) ---------------------------------------------------------------------
+  // Its on/off switch and its users live in the same Supabase project (tables bfb_*, created by supabase/basic_auth.sql in the
+  // basic_application_z branch). The owner uses the Supabase login already used above, so no extra password is needed; the
+  // server checks bf_is_admin() on every call.
+  private async ekota(fn: string, body: Record<string, unknown> = {}): Promise<any> {
+    let r: any;
+    try { r = await this.api(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(body) }); }
+    catch (e: any) {
+      if (e instanceof LicenseFailure && e.code === 'not_installed') throw new LicenseFailure('not_installed', 'The Ekota Shongho control is not in this Supabase project yet. Run supabase/basic_auth.sql (branch basic_application_z, a copy is in docs/supabase/ekota_basic_auth.sql) in the SQL editor.');
+      throw e;
+    }
+    if (!r || r.ok !== true) {
+      const code = String(r?.error || '');
+      throw new LicenseFailure(code === 'forbidden' ? 'denied' : code === 'not_found' ? 'input' : 'http',
+        code === 'forbidden' ? 'Nothing was changed. This Supabase user is not listed in bf_admins.' : code === 'not_found' ? 'That user does not exist.' : 'The server refused the change.');
+    }
+    return r;
+  }
+  async ekotaState(): Promise<EkotaState> {
+    const r = await this.ekota('bfb_owner_state');
+    return { disabled: !!r.disabled, message: String(r.message ?? ''), users: Array.isArray(r.users) ? r.users : [] };
+  }
+  /** disabled = true: nobody but the app's admin can sign in, and everyone else is signed out within about a minute. */
+  async ekotaSetDisabled(disabled: boolean, message: string): Promise<boolean> {
+    await this.ekota('bfb_owner_set_disabled', { p_disabled: !!disabled, p_message: String(message ?? '').slice(0, 300) });
+    return true;
+  }
+  async ekotaSetActive(username: string, active: boolean): Promise<boolean> {
+    const name = String(username ?? '').trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,64}$/.test(name)) throw new LicenseFailure('input', 'That is not a valid username.');
+    await this.ekota('bfb_owner_set_active', { p_username: name, p_active: !!active });
+    return true;
+  }
 
   async list(): Promise<LicenseRow[]> {
     const rows: any[] = await this.api('/rest/v1/bf_licenses?select=*,bf_devices(id,license_id,install_id,device_name,app_version,last_user,first_seen,last_seen,offline_seconds_total,offline_stretches,longest_offline_seconds,last_offline_seconds,last_offline_at,clock_rollbacks),bf_license_users(*)&order=created_at.desc');

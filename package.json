@@ -28,6 +28,7 @@
     "test:access": "node scripts/bundle-electron.js && node scripts/access-test.js",
     "test:gsync": "node scripts/bundle-electron.js && node scripts/gsync-test.js",
     "test:license": "node scripts/bundle-electron.js && node scripts/license-test.js",
+    "test:ekota": "node scripts/bundle-electron.js && node scripts/ekota-test.js",
     "test:review": "node scripts/bundle-electron.js && node scripts/review-test.js",
     "test:fines": "node scripts/bundle-electron.js && node scripts/fines-test.js",
     "test:fuzz": "node scripts/bundle-electron.js && node scripts/books-fuzz-test.js",

@@ -10,7 +10,7 @@ import type {
   Member, CollectionRecord, Investment, Expense, AppUser, MasterCategory, BackupRecord,
   OverviewMetrics, AppSettings, AppNotification, OverviewData, MemberStats, CollectionStats,
   LedgerRow, AuditEntry, InvestmentReturn, ReturnsSummary, SettlementPreview, MemberSettlement, SnapshotFile, AppInfo, MemberStatement, UserProfile, ImportOptions, ImportPreview, ImportResult, SessionInfo, HealthReport,
-  InvestmentReview, ReviewDecision, FineRegister, FundBooks, UserAccess, LicenseView, LicenseRecord, LicensePayment, LicenseUser, LicenseAdminState, GoogleStatus, GoogleProgress, SyncResult, RemoteCheck, DriveBackupItem, Loan, LoanDetail, LoanSummary, LoanPreview, LoanInput, LoanRepaymentQuote, GuarantorCheck, LoanApplication, LoanApplicationDetail,
+  InvestmentReview, ReviewDecision, FineRegister, FundBooks, UserAccess, LicenseView, LicenseRecord, LicensePayment, LicenseUser, LicenseAdminState, EkotaState, GoogleStatus, GoogleProgress, SyncResult, RemoteCheck, DriveBackupItem, Loan, LoanDetail, LoanSummary, LoanPreview, LoanInput, LoanRepaymentQuote, GuarantorCheck, LoanApplication, LoanApplicationDetail,
 } from '../types';
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -351,6 +351,10 @@ export const licenseAdminRemove = (id: string) => lic<boolean>('adminRemove', id
 export const licenseAdminRemoveDevice = (id: string) => lic<boolean>('adminRemoveDevice', id);
 export const licenseAdminRemoveUser = (id: string) => lic<boolean>('adminRemoveUser', id);
 /** Put a username on a customer's allowlist. */
+/** iqbal_labs only: Shopno Bilash Ekota Shongho (the free Basic app) on/off switch and users. */
+export const ekotaState = () => lic<EkotaState>('ekotaState');
+export const ekotaSetDisabled = (disabled: boolean, message: string) => lic<boolean>('ekotaSetDisabled', disabled, message);
+export const ekotaSetActive = (username: string, active: boolean) => lic<boolean>('ekotaSetActive', username, active);
 export const licenseAdminAddUser = (licenseId: string, username: string, note?: string) => lic<LicenseUser>('adminAddUser', licenseId, username, note);
 
 // Google account sync & Drive backup -----------------------------------------------------------
