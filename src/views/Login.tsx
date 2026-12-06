@@ -41,6 +41,7 @@ export function Login({ reason, onSignedIn }: { reason: string; onSignedIn: (s: 
   const [error, setError] = useState('');
   const userRef = useRef<HTMLInputElement>(null);
   useEffect(() => { userRef.current?.focus(); }, []);
+  useEffect(() => { document.title = t('brand.org'); }, [t]);
   useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('bfb.lang', lang); } catch { /* ignore */ } }, [lang]);
 
   const submit = async (e: React.FormEvent) => {

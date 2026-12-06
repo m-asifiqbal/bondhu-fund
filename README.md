@@ -9,7 +9,7 @@ A free, very simple edition of Bondhu Fund for a member savings society. It does
 - **Home**: four plain numbers: **total collection**, **this month's collection**, **total expenses** and **balance in hand**. No graphs.
 - **Sign-in and control**: a Supabase-backed login (admin and user), a remote on/off switch, per-user deactivation, 12-hour auto sign-out and a fresh sign-in on every start. See [docs/AUTH.md](docs/AUTH.md).
 - **Portable**: one `.exe`, no installer, works offline. Data is kept in a folder beside the `.exe`. 64-bit and 32-bit files.
-- **Backup**: local only. Nothing is ever sent over the internet.
+- **Backup**: local only. Nothing is ever sent over the internet. **Settings & backup** also has *Delete all data* (type DELETE to confirm; a safety backup is saved first and can be restored from the same screen).
 
 Bangla by default, English at one click. The sign-in page and the sidebar carry the society's name (স্বপ্ন বিলাস একতা সংঘ / Shopno Bilash Ekota Shongho) and its motto ("স্বচ্ছতা, নিরপেক্ষতা ও জবাবদিহিতামূলক একটি আদর্শ সংগঠন" / "An exemplary organization characterized by transparency, impartiality, and accountability"); every printed sheet ends with the motto. Runs on Windows 10 and 11, 32-bit (`-ia32`) and 64-bit (`-x64`). Windows 7 is not supported (the app uses Electron 35, which needs Windows 10 or newer).
 
@@ -60,6 +60,16 @@ balance = charged − collected − waived
 - Fines use the amount currently in Settings. If more fine was taken by hand than the rule asks, the charge is raised to match so a balance is never negative.
 - A member marked inactive is charged only for months that have deposits, so someone who left does not keep building fines.
 
+### Typing amounts
+
+Amount boxes are plain digit boxes (Bangla digits are accepted). They deliberately are *not* the browser's number boxes, which change a typed value by 1 for every mouse-wheel notch or arrow key, so a typed 2000 could silently become 1998.
+
+### Removing or editing a member
+
+- **Edit** shows the member's deposits and opening balance, and previews what a changed opening balance does to the total collection. Individual deposits are corrected or deleted from the member's **Ledger** or the monthly sheet.
+- **Remove member** offers two outcomes and shows the books before and after: *the member is leaving* (history stays, the member becomes inactive; money paid back is recorded as an expense in the category *Member refund*, so the balance falls by exactly that amount) or *added by mistake* (the member and all their deposits, opening balance and waivers are deleted, so collection and balance fall by their total; a safety backup is saved first).
+- A member who holds money (deposits or an opening balance) can never just vanish from the totals.
+
 ### How the numbers are defined
 
 - **Total collection** = every deposit ever entered, fines included (as the printed sheets do).
@@ -75,7 +85,7 @@ balance = charged − collected − waived
 ## Using it
 
 0. Once, by the administrator: set up Supabase (see [docs/AUTH.md](docs/AUTH.md)). Everyone then signs in with their own account, with the internet on.
-1. Copy `BondhuFund-Basic-Portable-<version>-x64.exe` (64-bit) or `...-ia32.exe` (32-bit) to a folder or a USB stick and double-click it. Not sure which? The `-both` file chooses by itself but is twice the size.
+1. Copy `EkotaShongho-<version>-x64.exe` (64-bit) or `...-ia32.exe` (32-bit) to a folder or a USB stick and double-click it. Not sure which? The `-both` file chooses by itself but is twice the size.
 2. **Members → New member** for each member.
 3. **Monthly entries → New entry** for every deposit (or **Add** beside a member's row).
 4. **Settings & backup → Save a copy…** now and then, to a USB stick.
@@ -85,11 +95,13 @@ Windows may show a "Windows protected your PC" notice the first time because the
 
 ### Where the data is
 
-`BondhuFundBasic-Data\` beside the `.exe` holds `data.json` (everything) and `Backups\`. To move to another computer,
-copy the `.exe` together with that folder. If the `.exe` sits somewhere Windows does not allow writing, the data goes to
+`EkotaShongho-Data\` beside the `.exe` holds `data.json` (everything) and `Backups\`. To move to another computer,
+copy the `.exe` together with that folder. (Earlier versions called the folder `BondhuFundBasic-Data`; the app renames it by itself on first start, with everything inside.) If the `.exe` sits somewhere Windows does not allow writing, the data goes to
 `%APPDATA%\Bondhu Fund Basic\data` instead (Settings shows the exact path).
 
 ### Backups (local only)
+
+- **Delete all data** (Settings & backup, red section): removes every member, deposit, fine and expense and starts again from nothing. Settings and sign-in stay. It needs you to type `DELETE`, first saves a **Before a delete** backup (restorable from the list), and does not touch existing backup files.
 
 - An automatic backup file for each day, keeping the newest 14 days (switch off or change in Settings).
 - **Back up now**, **Save a copy…** (any folder or USB stick), **Restore from file…**, and a list of saved backups to restore from.
@@ -103,7 +115,7 @@ npm install
 npm test            # accounting rules, data store, sign-in session logic, and the Supabase SQL on a real Postgres engine
 npm run typecheck
 npm run electron:dev   # live-reload dev app (uses %APPDATA%\Bondhu Fund Basic\data)
-npm run dist        # builds release/BondhuFund-Basic-Portable-<version>-x64.exe and -ia32.exe (and one combined file)
+npm run dist        # builds release/EkotaShongho-<version>-x64.exe and -ia32.exe (and one combined file)
 npm run dist:x64    # 64-bit only
 npm run dist:ia32   # 32-bit only
 ```

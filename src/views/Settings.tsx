@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FolderOpen, HardDrive, History, Save, Upload } from 'lucide-react';
+import { FolderOpen, HardDrive, History, Save, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../lib/app';
-import { pad, todayISO } from '../../shared/accounting';
+import { MoneyField } from '../components/Fields';
+import { Modal } from '../components/Modal';
+import { pad, todayISO, totalCollection } from '../../shared/accounting';
 import type { BackupFile } from '../../shared/types';
 
 export function Settings() {
@@ -16,6 +18,17 @@ export function Settings() {
   const [backupKeep, setBackupKeep] = useState(String(s.backupKeep));
   const [error, setError] = useState('');
   const [backups, setBackups] = useState<BackupFile[]>([]);
+  const [wipeOpen, setWipeOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [wiping, setWiping] = useState(false);
+  const hasData = snap.members.length + snap.entries.length + snap.expenses.length + snap.waivers.length > 0;
+  const WORD = 'DELETE';
+  const wipe = async () => {
+    setWiping(true);
+    const next = await act(api.wipeAllData(), t('wipe.done'));
+    setWiping(false);
+    if (next) { adopt(next); setWipeOpen(false); setTyped(''); void reload(); }
+  };
 
   const reload = useCallback(async () => { const r = await api.listBackups(); if (r.ok) setBackups(r.value); }, [api]);
   useEffect(() => { void reload(); }, [reload, snap.entries.length, snap.members.length]);
@@ -61,7 +74,7 @@ export function Settings() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="label" htmlFor="s-monthly">{t('settings.default_monthly')}</label>
-            <input id="s-monthly" type="number" min={0} step={1} className="input" value={defaultMonthly} onChange={e => setDefaultMonthly(e.target.value)} />
+            <MoneyField id="s-monthly" value={defaultMonthly} onChange={setDefaultMonthly} />
           </div>
           <div>
             <label className="label" htmlFor="s-method">{t('settings.method')}</label>
@@ -69,12 +82,12 @@ export function Settings() {
           </div>
           <div>
             <label className="label" htmlFor="s-due">{t('settings.due_day')}</label>
-            <input id="s-due" type="number" min={1} max={31} step={1} className="input" value={dueDay} onChange={e => setDueDay(e.target.value)} />
+            <MoneyField id="s-due" value={dueDay} onChange={setDueDay} maxLength={2} />
             <span className="hint">{t('settings.due_hint')}</span>
           </div>
           <div>
             <label className="label" htmlFor="s-fine">{t('settings.late_fine')}</label>
-            <input id="s-fine" type="number" min={0} step={1} className="input" value={lateFine} onChange={e => setLateFine(e.target.value)} />
+            <MoneyField id="s-fine" value={lateFine} onChange={setLateFine} />
             <span className="hint">{t('settings.late_hint')}</span>
           </div>
         </div>
@@ -87,7 +100,7 @@ export function Settings() {
           </label>
           <div>
             <label className="label" htmlFor="s-keep">{t('backup.keep')}</label>
-            <input id="s-keep" type="number" min={1} max={365} step={1} className="input" value={backupKeep} onChange={e => setBackupKeep(e.target.value)} />
+            <MoneyField id="s-keep" value={backupKeep} onChange={setBackupKeep} maxLength={3} />
           </div>
         </div>
 
@@ -126,6 +139,36 @@ export function Settings() {
           </div>
         </div>
       </div>
+
+      <div className="card p-6 border-rose-200">
+        <div className="text-[13px] font-black text-rose-800">{t('wipe.title')}</div>
+        <p className="hint">{t('wipe.desc')}</p>
+        <p className="hint">{t('wipe.keeps')}</p>
+        <div className="mt-3"><button type="button" className="btn btn-danger" onClick={() => { setTyped(''); setWipeOpen(true); }}><Trash2 size={15} />{t('wipe.btn')}</button></div>
+      </div>
+
+      {wipeOpen && (
+        <Modal title={t('wipe.modal_title')} onClose={() => !wiping && setWipeOpen(false)} narrow
+          footer={<>
+            <button type="button" className="btn" disabled={wiping} onClick={() => setWipeOpen(false)}>{t('common.cancel')}</button>
+            {hasData && <button type="button" className="btn btn-danger" disabled={wiping || typed.trim().toUpperCase() !== WORD} onClick={wipe}>{t('wipe.go')}</button>}
+          </>}>
+          <div className="space-y-3" data-testid="wipe-dialog">
+            {!hasData ? <p className="text-[13px] text-slate-700">{t('wipe.empty')}</p> : (
+              <>
+                <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-[12px] font-bold text-rose-900">
+                  {t('wipe.summary', { members: f.num(snap.members.length), entries: f.num(snap.entries.length), expenses: f.num(snap.expenses.length), total: f.money(totalCollection(snap.entries, snap.members)) })}
+                </div>
+                <p className="text-[12px] text-slate-700 leading-relaxed">{t('wipe.keeps')}</p>
+                <div>
+                  <label className="label" htmlFor="wipe-word">{t('wipe.type', { word: WORD })}</label>
+                  <input id="wipe-word" className="input" autoComplete="off" spellCheck={false} value={typed} onChange={e => setTyped(e.target.value)} autoFocus />
+                </div>
+              </>
+            )}
+          </div>
+        </Modal>
+      )}
 
       <div className="card p-6">
         <div className="text-[13px] font-black text-slate-900">{t('settings.data')}</div>

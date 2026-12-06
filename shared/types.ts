@@ -89,6 +89,9 @@ export interface MemberInput {
   active: boolean;
 }
 
+/** How a member is removed. "leave": history kept, member made inactive, optional refund recorded as an expense. "delete_all": the member and everything of theirs is removed. */
+export type RemoveMode = 'leave' | 'delete_all';
+
 export interface EntryInput {
   id?: number;
   memberId: number;
@@ -112,7 +115,7 @@ export interface Snapshot {
   version: string;
 }
 
-export type BackupKind = 'Auto' | 'Manual' | 'PreRestore';
+export type BackupKind = 'Auto' | 'Manual' | 'PreRestore' | 'PreDelete';
 
 export interface BackupFile {
   fileName: string;

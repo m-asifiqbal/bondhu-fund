@@ -12,7 +12,7 @@ const root = path.resolve(__dirname, '..');
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bfb-test-'));
 esbuild.buildSync({
   absWorkingDir: root,
-  entryPoints: { accounting: 'shared/accounting.ts', store: 'electron/store.ts', format: 'src/lib/format.ts', session: 'electron/session.ts', authclient: 'electron/auth.ts' },
+  entryPoints: { accounting: 'shared/accounting.ts', store: 'electron/store.ts', format: 'src/lib/format.ts', session: 'electron/session.ts', authclient: 'electron/auth.ts', datadir: 'electron/datadir.ts' },
   outdir: out, bundle: true, platform: 'node', format: 'cjs', target: 'node20', logLevel: 'warning',
 });
 const A = require(path.join(out, 'accounting.js'));
@@ -20,6 +20,7 @@ const S = require(path.join(out, 'store.js'));
 const F = require(path.join(out, 'format.js'));
 const SES = require(path.join(out, 'session.js'));
 const AC = require(path.join(out, 'authclient.js'));
+const DD = require(path.join(out, 'datadir.js'));
 
 let passed = 0;
 const failures = [];
@@ -777,6 +778,234 @@ test('opening balances are part of backups and restores; old files without them 
   const base = { app: 'bondhu-fund-basic', schema: 1, settings: {}, entries: [] };
   assert.equal(S.parseDb(JSON.stringify({ ...base, members: [{ id: 1, no: 1, name: 'Old', joined: '2025-10', monthly: 1 }] })).members[0].opening, 0);
   assert.equal(code(() => S.parseDb(JSON.stringify({ ...base, members: [{ id: 1, no: 1, name: 'Bad', joined: '2025-10', monthly: 1, opening: -5 }] }))), 'restore_invalid');
+});
+
+
+// ---------------------------------------------------------------- removing a member, with the accounting made explicit
+console.log('Removing a member (leave with refund, or delete everything)');
+const seedBooks = () => {
+  const { s, dir } = open();
+  const a = s.saveMember(mi({ name: 'Alpha Member', opening: 4000 }));
+  const b = s.saveMember(mi({ name: 'Beta Member' }));
+  s.saveEntry(ei(a.id, { month: '2026-10', date: '2026-10-05' }));
+  s.saveEntry(ei(a.id, { month: '2026-11', date: '2026-11-20', amount: 2100, fine: 100 }));
+  s.saveEntry(ei(b.id, { month: '2026-10', date: '2026-10-06' }));
+  s.saveExpense({ date: '2026-10-07', category: 'Meeting', description: '', amount: 500 });
+  return { s, dir, a, b };
+};
+const books = s => ({ coll: A.totalCollection(s.db.entries, s.db.members), exp: A.totalExpenses(s.db.expenses), bal: A.fundBalance(s.db.entries, s.db.expenses, s.db.members) });
+test('delete everything: the member, all their deposits, opening balance and waivers go; collection and balance fall by exactly their total', () => {
+  const { s, a, b } = seedBooks();
+  s.waiveFine(a.id, '2025-12');                                               // Alpha joined in 2025-10 and paid nothing for December
+  const before = books(s);
+  assert.deepEqual(before, { coll: 4000 + 2000 + 2100 + 2000, exp: 500, bal: 10100 - 500 });
+  s.removeMember(a.id, 'delete_all');
+  const after = books(s);
+  assert.equal(after.coll, before.coll - 8100);                              // 4,000 opening + 2,000 + 2,100 deposits
+  assert.equal(after.bal, before.bal - 8100);
+  assert.equal(after.exp, before.exp);                                       // expenses are not touched
+  assert.deepEqual(s.db.members.map(m => m.id), [b.id]);
+  assert.equal(s.db.entries.every(e => e.memberId === b.id), true);
+  assert.equal(s.db.waivers.length, 0);
+});
+test('delete everything keeps a safety backup that brings it all back', () => {
+  const { s, a } = seedBooks();
+  const before = books(s);
+  s.removeMember(a.id, 'delete_all');
+  const pre = s.listBackups().filter(x => x.kind === 'PreDelete');
+  assert.equal(pre.length, 1);
+  assert.ok(pre[0].fileName.startsWith('PreDelete_'));
+  assert.equal(S.parseDb(fs.readFileSync(path.join(s.backupsDir, pre[0].fileName), 'utf8')).members.length, 2);
+  s.restoreBackup(pre[0].fileName);
+  assert.deepEqual(books(s), before);
+  assert.equal(s.db.members.find(m => m.id === a.id).opening, 4000);
+});
+test('leave with a refund: history and collection stay, the member goes inactive, the refund is an expense so the balance falls by exactly it', () => {
+  const { s, a } = seedBooks();
+  const before = books(s);
+  s.removeMember(a.id, 'leave', 3000);
+  const after = books(s);
+  assert.equal(after.coll, before.coll);
+  assert.equal(after.exp, before.exp + 3000);
+  assert.equal(after.bal, before.bal - 3000);
+  const m = s.db.members.find(x => x.id === a.id);
+  assert.equal(m.active, false);
+  assert.equal(m.opening, 4000);
+  assert.equal(s.db.entries.filter(e => e.memberId === a.id).length, 2);     // the ledger is intact
+  const x = s.db.expenses.find(e => e.category === 'Member refund');
+  assert.deepEqual([x.amount, x.date, x.description], [3000, A.todayISO(), 'Refund to Alpha Member (ID 1)']);
+});
+test('leave with no refund records nothing in expenses', () => {
+  const { s, a } = seedBooks();
+  const before = books(s);
+  s.removeMember(a.id, 'leave', 0);
+  s.removeMember(a.id, 'leave');
+  assert.deepEqual(books(s), before);
+  assert.equal(s.db.expenses.length, 1);
+  assert.equal(s.db.members.find(x => x.id === a.id).active, false);
+});
+test('bad removals are refused and change nothing', () => {
+  const { s, a } = seedBooks();
+  const snap = JSON.stringify(s.db.members) + JSON.stringify(s.db.entries) + JSON.stringify(s.db.expenses);
+  for (const r of [-1, 1.5, '5', 1e10, NaN]) assert.equal(code(() => s.removeMember(a.id, 'leave', r)), 'refund_invalid');
+  assert.equal(code(() => s.removeMember(a.id, 'explode')), 'mode_invalid');
+  assert.equal(code(() => s.removeMember(999, 'leave')), 'member_not_found');
+  assert.equal(code(() => s.removeMember(999, 'delete_all')), 'member_not_found');
+  assert.equal(JSON.stringify(s.db.members) + JSON.stringify(s.db.entries) + JSON.stringify(s.db.expenses), snap);
+  assert.equal(s.listBackups().filter(x => x.kind === 'PreDelete').length, 0);   // a refused delete does not even make a backup
+});
+test('the plain delete refuses a member who holds money, including one with only an opening balance (it must not just vanish)', () => {
+  const { s } = open();
+  const onlyOpening = s.saveMember(mi({ name: 'Only Opening', opening: 1500 }));
+  assert.equal(code(() => s.deleteMember(onlyOpening.id)), 'member_has_entries');
+  assert.equal(A.totalCollection([], s.db.members), 1500);
+  const empty = s.saveMember(mi({ name: 'Nothing Yet' }));
+  s.deleteMember(empty.id);
+  assert.equal(s.db.members.length, 1);
+  s.removeMember(onlyOpening.id, 'delete_all');                               // the explicit way works, with a backup
+  assert.equal(A.totalCollection([], s.db.members), 0);
+});
+test('removal survives reopening the data folder', () => {
+  const { s, dir, a } = seedBooks();
+  s.removeMember(a.id, 'leave', 1000);
+  const again = open(dir).s;
+  assert.equal(again.db.members.find(x => x.id === a.id).active, false);
+  assert.equal(again.db.expenses.some(e => e.category === 'Member refund' && e.amount === 1000), true);
+});
+
+// ---------------------------------------------------------------- accounting audit: random books checked against an independent tally
+console.log('Accounting audit (randomised)');
+function rng(seed) { let x = seed >>> 0; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); }
+test('over 300 random sets of books, every total agrees with every other way of adding the same money', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const r = rng(seed), pick = n => Math.floor(r() * n);
+    const members = Array.from({ length: 1 + pick(12) }, (_, i) => ({ ...member(i + 1, i + 1, 'M' + i, A.addMonths('2026-01', pick(6)), r() > 0.15), opening: r() > 0.5 ? pick(20) * 500 : 0 }));
+    const entries = []; let id = 1;
+    for (let k = 0, n = pick(60); k < n; k++) { const fine = r() > 0.7 ? 100 * (1 + pick(2)) : 0; const sub = r() > 0.1 ? 500 * (1 + pick(8)) : 0; if (sub + fine === 0) continue; entries.push(mk(id++, members[pick(members.length)].id, A.addMonths('2026-01', pick(12)), '2026-' + String(1 + pick(12)).padStart(2, '0') + '-' + String(1 + pick(28)).padStart(2, '0'), sub + fine, fine)); }
+    const expenses = Array.from({ length: pick(10) }, (_, i) => ex(i + 1, '2026-' + String(1 + pick(12)).padStart(2, '0') + '-10', 100 * (1 + pick(50))));
+    let want = 0; for (const e of entries) want += e.amount; for (const m of members) want += m.opening;
+    let spent = 0; for (const e of expenses) spent += e.amount;
+    assert.equal(A.totalCollection(entries, members), want, 'seed ' + seed);
+    assert.equal(A.fundBalance(entries, expenses, members), want - spent, 'seed ' + seed);
+    assert.ok(Number.isInteger(want) && Number.isInteger(spent));
+    const months = new Set(entries.map(e => e.month));
+    assert.equal([...months].reduce((a, m) => a + A.monthCollection(entries, m), 0), A.sumAmount(entries), 'months add up, seed ' + seed);
+    const per = A.totalsByMember(entries, members); let sumPer = 0; per.forEach(v => (sumPer += v));
+    assert.equal(sumPer, want, 'members add up, seed ' + seed);
+    for (const m of members) {
+      const rows = A.ledgerOf(entries, m.id, m.opening);
+      assert.equal(rows.length ? rows[rows.length - 1].running : m.opening, per.get(m.id) ?? 0, 'ledger end = member total, seed ' + seed);
+      assert.equal(rows.length, entries.filter(e => e.memberId === m.id).length);
+    }
+    let onSheets = 0, rowsSeen = 0;
+    for (const mo of months) { const sh = A.sheetRows(members, entries, mo); for (const x of sh) if (x.entry) { onSheets += x.entry.amount; rowsSeen++; } }
+    assert.equal(onSheets, A.sumAmount(entries), 'every deposit appears on exactly one monthly sheet, seed ' + seed);
+    assert.equal(rowsSeen, entries.length);
+    for (const e of entries) assert.equal(A.subPart(e) + e.fine, e.amount);
+    const fr = A.fineRows(members, entries, [], '2026-12-06', { dueDay: 15, lateFine: 100 }); let paid = 0;
+    for (const x of fr) { assert.equal(x.charged - x.paid - x.waived, x.balance); assert.ok(x.balance >= 0); paid += x.paid; }
+    assert.equal(paid, A.sumFine(entries), 'every taka of fine received shows in the fine book, seed ' + seed);
+  }
+});
+test('800 random operations on a real store: the totals always equal an independent running tally, and nothing is left dangling', () => {
+  const { s } = open();
+  const r = rng(2026), pick = n => Math.floor(r() * n);
+  const shadow = { members: new Map(), entries: new Map(), expenses: new Map() };     // id -> { opening, amount }
+  const check = (op) => {
+    let coll = 0, spent = 0;
+    shadow.members.forEach(m => (coll += m.opening)); shadow.entries.forEach(e => (coll += e.amount)); shadow.expenses.forEach(e => (spent += e));
+    const got = books(s);
+    assert.deepEqual([got.coll, got.exp, got.bal], [coll, spent, coll - spent], 'after ' + op);
+    assert.equal(s.db.members.length, shadow.members.size, 'member count after ' + op);
+    assert.equal(s.db.entries.length, shadow.entries.size, 'entry count after ' + op);
+    const ids = new Set(s.db.members.map(m => m.id));
+    assert.ok(s.db.entries.every(e => ids.has(e.memberId)), 'no deposit without a member after ' + op);
+    assert.ok(s.db.waivers.every(w => ids.has(w.memberId)), 'no waiver without a member after ' + op);
+  };
+  let nameN = 0;
+  for (let i = 0; i < 800; i++) {
+    const mids = [...shadow.members.keys()], eids = [...shadow.entries.keys()], xids = [...shadow.expenses.keys()], dice = r();
+    let op;
+    if (dice < 0.14 || mids.length === 0) { op = 'addMember'; const opening = r() > 0.5 ? pick(10) * 500 : 0; const m = s.saveMember(mi({ name: 'Fuzz ' + (++nameN), opening })); shadow.members.set(m.id, { opening }); }
+    else if (dice < 0.22) { op = 'editOpening'; const id = mids[pick(mids.length)]; const opening = pick(10) * 500; const cur = s.db.members.find(m => m.id === id); s.saveMember({ ...mi({ name: cur.name, opening }), id }); shadow.members.get(id).opening = opening; }
+    else if (dice < 0.50) { op = 'addEntry'; const id = mids[pick(mids.length)]; const fine = r() > 0.7 ? 100 : 0, sub = 500 * (1 + pick(6)); const e = s.saveEntry(ei(id, { month: A.addMonths('2026-01', pick(12)), date: '2026-06-10', amount: sub + fine, fine })); shadow.entries.set(e.id, { amount: sub + fine, memberId: id }); }
+    else if (dice < 0.60 && eids.length) { op = 'editEntry'; const id = eids[pick(eids.length)]; const cur = s.db.entries.find(e => e.id === id); const amount = 100 * (1 + pick(40)); s.saveEntry({ ...ei(cur.memberId, { amount, fine: 0, month: cur.month, date: cur.date }), id }); shadow.entries.get(id).amount = amount; }
+    else if (dice < 0.68 && eids.length) { op = 'deleteEntry'; const id = eids[pick(eids.length)]; s.deleteEntry(id); shadow.entries.delete(id); }
+    else if (dice < 0.76) { op = 'addExpense'; const amount = 100 * (1 + pick(30)); const x = s.saveExpense({ date: '2026-06-11', category: 'Fuzz', description: '', amount }); shadow.expenses.set(x.id, amount); }
+    else if (dice < 0.80 && xids.length) { op = 'deleteExpense'; const id = xids[pick(xids.length)]; s.deleteExpense(id); shadow.expenses.delete(id); }
+    else if (dice < 0.90) { op = 'leave'; const id = mids[pick(mids.length)]; const refund = r() > 0.5 ? 100 * pick(20) : 0; s.removeMember(id, 'leave', refund); if (refund > 0) { const x = s.db.expenses.find(e => e.category === 'Member refund' && !shadow.expenses.has(e.id)); shadow.expenses.set(x.id, refund); } }
+    else if (dice < 0.95) { op = 'deleteAll'; const id = mids[pick(mids.length)]; s.removeMember(id, 'delete_all'); shadow.members.delete(id); for (const [eid, e] of [...shadow.entries]) if (e.memberId === id) shadow.entries.delete(eid); }
+    else { op = 'waive'; try { s.waiveFine(mids[pick(mids.length)], A.addMonths('2026-01', pick(12))); } catch (e) { assert.equal(e.code, 'waive_invalid'); } }
+    check(op + ' #' + i);
+  }
+  const again = open(s.dataDir).s;                                           // and what was saved to disk equals what is in memory
+  assert.deepEqual(books(again), books(s));
+});
+
+
+// ---------------------------------------------------------------- delete all data, and the portable folder name
+console.log('Delete all data');
+test('delete all data empties every list, restarts numbering and keeps the settings', () => {
+  const { s, dir, a } = seedBooks();
+  s.waiveFine(a.id, '2025-12');
+  s.saveSettings({ ...s.db.settings, orgName: 'My Society', lateFine: 150, dueDay: 10 });
+  assert.ok(books(s).coll > 0);
+  s.deleteAllData();
+  assert.deepEqual([s.db.members.length, s.db.entries.length, s.db.expenses.length, s.db.waivers.length], [0, 0, 0, 0]);
+  assert.deepEqual(books(s), { coll: 0, exp: 0, bal: 0 });
+  assert.deepEqual([s.db.settings.orgName, s.db.settings.lateFine, s.db.settings.dueDay], ['My Society', 150, 10]);   // settings stay
+  const fresh = s.saveMember(mi({ name: 'First After Wipe' }));
+  assert.deepEqual([fresh.id, fresh.no], [1, 1]);                                                                   // numbering starts again
+  const again = open(dir).s;                                                                                         // and it is what was saved to disk
+  assert.equal(again.db.members.length, 1);
+  assert.equal(again.db.settings.orgName, 'My Society');
+});
+test('delete all data first saves a safety backup, and restoring it brings every taka back', () => {
+  const { s } = seedBooks();
+  const before = books(s);
+  const nMembers = s.db.members.length, nEntries = s.db.entries.length;
+  s.deleteAllData();
+  const pre = s.listBackups().filter(x => x.kind === 'PreDelete');
+  assert.equal(pre.length, 1);
+  const saved = S.parseDb(fs.readFileSync(path.join(s.backupsDir, pre[0].fileName), 'utf8'));
+  assert.deepEqual([saved.members.length, saved.entries.length, saved.expenses.length], [nMembers, nEntries, 1]);
+  s.restoreBackup(pre[0].fileName);
+  assert.deepEqual(books(s), before);
+  assert.equal(s.db.members.find(m => m.name === 'Alpha Member').opening, 4000);
+});
+test('deleting when there is nothing to delete does no harm and makes no backup; backups already saved are left alone', () => {
+  const { s } = open();
+  s.deleteAllData();
+  assert.equal(s.listBackups().filter(x => x.kind === 'PreDelete').length, 0);
+  const seeded = seedBooks().s;
+  const manual = seeded.backupNow('Manual');
+  seeded.deleteAllData();
+  assert.ok(seeded.listBackups().some(b => b.fileName === manual.fileName));                                         // existing backups are not deleted
+  seeded.deleteAllData();                                                                                           // a second wipe: nothing to lose, no second safety backup
+  assert.equal(seeded.listBackups().filter(x => x.kind === 'PreDelete').length, 1);
+});
+test('the portable data folder: new name, and an old "BondhuFundBasic-Data" folder is renamed with its contents intact', () => {
+  const exeDir = tmp();
+  assert.equal(DD.portableDataDir(exeDir), path.join(exeDir, 'EkotaShongho-Data'));                                  // nothing yet: the new name
+  const old = path.join(exeDir, 'BondhuFundBasic-Data');
+  fs.mkdirSync(path.join(old, 'Backups'), { recursive: true });
+  fs.writeFileSync(path.join(old, 'data.json'), '{"keep":"me"}');
+  fs.writeFileSync(path.join(old, 'Backups', 'Manual_x.json'), '{}');
+  const dir = DD.portableDataDir(exeDir);
+  assert.equal(dir, path.join(exeDir, 'EkotaShongho-Data'));
+  assert.equal(fs.existsSync(old), false);
+  assert.equal(fs.readFileSync(path.join(dir, 'data.json'), 'utf8'), '{"keep":"me"}');
+  assert.equal(fs.existsSync(path.join(dir, 'Backups', 'Manual_x.json')), true);
+  assert.equal(DD.portableDataDir(exeDir), dir);                                                                      // asking again changes nothing
+});
+test('if both folders exist the new one is used and the old one is never touched', () => {
+  const exeDir = tmp();
+  const old = path.join(exeDir, 'BondhuFundBasic-Data'), next = path.join(exeDir, 'EkotaShongho-Data');
+  fs.mkdirSync(old); fs.mkdirSync(next);
+  fs.writeFileSync(path.join(old, 'data.json'), 'OLD'); fs.writeFileSync(path.join(next, 'data.json'), 'NEW');
+  assert.equal(DD.portableDataDir(exeDir), next);
+  assert.equal(fs.readFileSync(path.join(old, 'data.json'), 'utf8'), 'OLD');
+  assert.equal(fs.readFileSync(path.join(next, 'data.json'), 'utf8'), 'NEW');
 });
 
 chain.then(() => {

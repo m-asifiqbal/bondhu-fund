@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useApp, type EntryFormOpts } from '../lib/app';
 import { Modal } from './Modal';
-import { DateField, MonthField } from './Fields';
+import { DateField, MoneyField, MonthField } from './Fields';
 import { dueDateOf, isLate, isValidDate, isValidMonth, monthOf, suggestFine } from '../../shared/accounting';
 
 /** Record or edit one deposit. The late fine is suggested from the due-day rule and can be changed. */
@@ -83,11 +83,11 @@ export function EntryModal({ opts, onClose }: { opts: EntryFormOpts; onClose: ()
         </div>
         <div>
           <label className="label" htmlFor="e-sub">{t('entry.sub')}</label>
-          <input id="e-sub" type="number" min={0} step={1} inputMode="numeric" className="input" value={sub} onChange={e => { setSub(e.target.value); setSubTouched(true); }} />
+          <MoneyField id="e-sub" value={sub} onChange={v => { setSub(v); setSubTouched(true); }} />
         </div>
         <div>
           <label className="label" htmlFor="e-fine">{t('entry.fine')}</label>
-          <input id="e-fine" type="number" min={0} step={1} inputMode="numeric" className="input" value={fine} onChange={e => { setFine(e.target.value); setFineTouched(true); }} />
+          <MoneyField id="e-fine" value={fine} onChange={v => { setFine(v); setFineTouched(true); }} />
         </div>
         <div className="col-span-2 -mt-2">
           {isValidMonth(month) && isValidDate(date) && (late

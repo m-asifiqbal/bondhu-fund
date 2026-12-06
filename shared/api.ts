@@ -1,5 +1,5 @@
 import type { AdminState, AuthState } from './auth';
-import type { BackupFile, EntryInput, ExpenseInput, MemberInput, Result, Settings, Snapshot } from './types';
+import type { BackupFile, EntryInput, ExpenseInput, MemberInput, RemoveMode, Result, Settings, Snapshot } from './types';
 
 /** What the preload script exposes to the screens as `window.api`. Every call resolves to a Result, never throws. */
 export interface Api {
@@ -17,6 +17,10 @@ export interface Api {
   snapshot(): Promise<Result<Snapshot>>;
   saveMember(m: MemberInput): Promise<Result<Snapshot>>;
   deleteMember(id: number): Promise<Result<Snapshot>>;
+  /** Removes a member with accounting: see RemoveMode. */
+  removeMember(id: number, mode: RemoveMode, refund?: number): Promise<Result<Snapshot>>;
+  /** Deletes every member, deposit, expense and waiver (settings kept) after saving a safety backup. */
+  wipeAllData(): Promise<Result<Snapshot>>;
   saveEntry(e: EntryInput): Promise<Result<Snapshot>>;
   deleteEntry(id: number): Promise<Result<Snapshot>>;
   saveExpense(e: ExpenseInput): Promise<Result<Snapshot>>;

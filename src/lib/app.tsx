@@ -4,6 +4,7 @@ import type { Entry, Result, Snapshot } from '../../shared/types';
 import { todayISO } from '../../shared/accounting';
 import { makeT, hasKey, type TFn } from './i18n';
 import { makeFmt, type Fmt } from './format';
+import { orgDisplay } from './brand';
 import { Modal } from '../components/Modal';
 
 declare global { interface Window { api?: Api } }
@@ -64,6 +65,9 @@ export function AppProvider({ children }: { children: (ctx: Ctx) => React.ReactN
   const t = useMemo(() => makeT(lang), [lang]);
   const f = useMemo(() => makeFmt(lang), [lang]);
   useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('bfb.lang', lang); } catch { /* the sign-in page just uses Bangla */ } }, [lang]);
+
+  // the window's title bar shows the society's name in the chosen language (never the product name)
+  useEffect(() => { if (snap) document.title = orgDisplay(snap.settings.orgName, t); }, [snap, t]);
 
   const toast = useCallback((msg: string, kind: 'ok' | 'error' = 'ok') => {
     setToastMsg({ msg, kind });

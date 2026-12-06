@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BookOpen, Pencil, Plus, Search } from 'lucide-react';
+import { AlertTriangle, BookOpen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { Modal } from '../components/Modal';
-import { MonthField } from '../components/Fields';
+import { MoneyField, MonthField } from '../components/Fields';
 import { Ledger } from './Ledger';
-import { isValidMonth, missedInARow, monthOf, totalsByMember, unpaidMonths } from '../../shared/accounting';
-import type { Member } from '../../shared/types';
+import { isValidMonth, missedInARow, monthOf, sumAmount, totalCollection, totalExpenses, totalsByMember, unpaidMonths } from '../../shared/accounting';
+import type { Member, RemoveMode } from '../../shared/types';
 
 /** Add members, rename them, open their ledger. There is deliberately no settlement or exit process in the Basic edition. */
 export function Members() {
@@ -110,7 +110,12 @@ function MemberModal({ member, onClose }: { member: Member | null; onClose: () =
   const [active, setActive] = useState(member?.active ?? true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const hasEntries = !!member && snap.entries.some(e => e.memberId === member.id);
+  const mine = member ? snap.entries.filter(e => e.memberId === member.id) : [];
+  const [removing, setRemoving] = useState(false);
+  const signed = (n: number) => (n < 0 ? '−' : n > 0 ? '+' : '') + f.money(Math.abs(n));
+  const opNow = Number(opening === '' ? 0 : opening);
+  const opDiff = member && Number.isInteger(opNow) && opNow >= 0 ? opNow - (member.opening || 0) : 0;
+  const collBefore = totalCollection(snap.entries, snap.members);
   useEffect(() => setError(''), [name, monthly, joined, opening]);
 
   const submit = async (e: React.FormEvent) => {
@@ -127,24 +132,19 @@ function MemberModal({ member, onClose }: { member: Member | null; onClose: () =
     if (next) { adopt(next); onClose(); }
   };
 
-  const remove = async () => {
-    if (!member) return;
-    const ok = await confirm({ title: t('members.delete_title'), body: t('members.delete_body', { name: member.name }), yes: t('common.yes_delete'), danger: true });
-    if (!ok) return;
-    const next = await act(api.deleteMember(member.id), t('members.deleted'));
-    if (next) { adopt(next); onClose(); }
-  };
-
   return (
     <Modal title={member ? t('members.edit') : t('members.add')} onClose={onClose}
       footer={<>
-        {member && !hasEntries && <button type="button" className="btn btn-danger mr-auto" onClick={remove}>{t('common.delete')}</button>}
+        {member && <button type="button" className="btn btn-danger mr-auto" onClick={() => setRemoving(true)}><Trash2 size={14} />{t('member.remove')}</button>}
         <button type="button" className="btn" onClick={onClose}>{t('common.cancel')}</button>
         <button type="submit" form="member-form" className="btn btn-primary" disabled={busy}>{t('common.save')}</button>
       </>}>
       <form id="member-form" onSubmit={submit} className="grid grid-cols-2 gap-4" noValidate>
         {member && (
-          <div className="col-span-2 text-[12px] font-bold text-slate-600">{t('member.id_no')}: <span className="tabular-nums">{f.digits(String(member.no))}</span></div>
+          <div className="col-span-2 rounded-lg bg-slate-50 border border-line px-3 py-2 text-[12px] text-slate-700">
+            <div className="font-bold">{t('member.id_no')}: <span className="tabular-nums">{f.digits(String(member.no))}</span></div>
+            <div className="mt-0.5">{t('member.summary', { count: f.num(mine.length), amount: f.money(sumAmount(mine)), opening: f.money(member.opening || 0), total: f.money(sumAmount(mine) + (member.opening || 0)) })}</div>
+          </div>
         )}
         <div className="col-span-2">
           <label className="label" htmlFor="m-name">{t('member.name')}</label>
@@ -160,17 +160,19 @@ function MemberModal({ member, onClose }: { member: Member | null; onClose: () =
         </div>
         <div>
           <label className="label" htmlFor="m-monthly">{t('member.monthly')}</label>
-          <input id="m-monthly" type="number" min={0} step={1} inputMode="numeric" className="input" value={monthly} onChange={e => setMonthly(e.target.value)} />
+          <MoneyField id="m-monthly" value={monthly} onChange={setMonthly} />
         </div>
         <div>
           <label className="label" htmlFor="m-joined-m">{t('member.joined')}</label>
           <MonthField id="m-joined" value={joined} onChange={setJoined} />
           <span className="hint">{t('member.joined_hint')}</span>
+          {member && joined !== member.joined && <span className="hint text-amber-700">{t('member.joined_effect')}</span>}
         </div>
         <div className="col-span-2">
           <label className="label" htmlFor="m-opening">{t('member.opening')}</label>
-          <input id="m-opening" type="number" min={0} step={1} inputMode="numeric" className="input" value={opening} onChange={e => setOpening(e.target.value)} />
+          <MoneyField id="m-opening" value={opening} onChange={setOpening} />
           <span className="hint">{t('member.opening_hint')}</span>
+          {member && opDiff !== 0 && <span className="hint font-bold text-amber-700" data-testid="opening-effect">{t('member.opening_effect', { diff: signed(opDiff), before: f.money(collBefore), after: f.money(collBefore + opDiff) })}</span>}
         </div>
         <div className="col-span-2">
           <label className="flex items-center gap-2 text-[13px] font-bold text-slate-800 cursor-pointer">
@@ -178,10 +180,91 @@ function MemberModal({ member, onClose }: { member: Member | null; onClose: () =
             {t('member.active')}
           </label>
           <span className="hint">{t('member.active_hint')}</span>
-          {hasEntries && <span className="hint">{t('members.delete_blocked')}</span>}
         </div>
         {error && <div role="alert" className="col-span-2 text-[12px] font-bold text-rose-700">{error}</div>}
       </form>
+      {removing && member && <RemoveMemberDialog member={member} onClose={() => setRemoving(false)} onDone={() => { setRemoving(false); onClose(); }} />}
+    </Modal>
+  );
+}
+
+/**
+ * Removing a member, with the books shown before and after:
+ *  - leave: history stays, collection is unchanged, an optional refund becomes an expense (balance falls by it);
+ *  - delete everything (added by mistake): the member and all their money records go (collection and balance fall by their total), after a safety backup.
+ */
+function RemoveMemberDialog({ member, onClose, onDone }: { member: Member; onClose: () => void; onDone: () => void }) {
+  const { snap, t, f, api, act, adopt } = useApp();
+  const mine = snap.entries.filter(e => e.memberId === member.id);
+  const deposits = sumAmount(mine);
+  const total = (member.opening || 0) + deposits;
+  const holds = total > 0 || mine.length > 0;
+  const [mode, setMode] = useState<RemoveMode>(holds ? 'leave' : 'delete_all');
+  const [refund, setRefund] = useState(String(total));
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const coll = totalCollection(snap.entries, snap.members);
+  const bal = coll - totalExpenses(snap.expenses);
+  const refundN = Number(refund === '' ? 0 : refund);
+  const refundOk = Number.isInteger(refundN) && refundN >= 0;
+  const after = mode === 'leave' ? { coll, bal: bal - (refundOk ? refundN : 0) } : { coll: coll - total, bal: bal - total };
+  const money = (n: number) => (n < 0 ? '−' : '') + f.money(Math.abs(n));
+  const canGo = !busy && (mode === 'leave' ? refundOk : !holds || sure);
+
+  const go = async () => {
+    setBusy(true);
+    const next = await act(api.removeMember(member.id, mode, mode === 'leave' ? refundN : undefined), t(mode === 'leave' ? 'remove.done_leave' : 'remove.done_delete'));
+    setBusy(false);
+    if (next) { adopt(next); onDone(); }
+  };
+
+  return (
+    <Modal title={t('remove.title')} onClose={onClose}
+      footer={<>
+        <button type="button" className="btn" onClick={onClose}>{t('common.cancel')}</button>
+        <button type="button" className={`btn ${mode === 'delete_all' ? 'btn-danger' : 'btn-primary'}`} disabled={!canGo} onClick={go}>{mode === 'leave' ? t('remove.btn_leave') : t('remove.btn_delete')}</button>
+      </>}>
+      <div className="space-y-4" data-testid="remove-dialog">
+        <div className="rounded-lg bg-slate-50 border border-line px-3 py-2 text-[12px] font-bold text-slate-800">
+          {t('remove.summary', { name: member.name, no: f.digits(String(member.no)), count: f.num(mine.length), amount: f.money(deposits), opening: f.money(member.opening || 0), total: f.money(total) })}
+        </div>
+
+        {!holds && <p className="text-[13px] text-slate-700">{t('remove.empty_note')}</p>}
+
+        {holds && (
+          <div className="space-y-3">
+            <label className={`block rounded-lg border-[1.5px] p-3 cursor-pointer ${mode === 'leave' ? 'border-brand-600 bg-brand-50' : 'border-line'}`}>
+              <span className="flex items-center gap-2 text-[13px] font-bold"><input type="radio" name="rm" className="accent-brand-600" checked={mode === 'leave'} onChange={() => setMode('leave')} />{t('remove.opt_leave')}</span>
+              <span className="hint ml-6">{t('remove.opt_leave_hint')}</span>
+              {mode === 'leave' && (
+                <div className="ml-6 mt-3">
+                  <label className="label" htmlFor="rm-refund">{t('remove.refund')}</label>
+                  <MoneyField id="rm-refund" value={refund} onChange={setRefund} />
+                  <span className="hint">{t('remove.refund_hint')}</span>
+                  {refundOk && refundN > total && <span className="hint font-bold text-amber-700">{t('remove.refund_more', { total: f.money(total) })}</span>}
+                </div>
+              )}
+            </label>
+            <label className={`block rounded-lg border-[1.5px] p-3 cursor-pointer ${mode === 'delete_all' ? 'border-rose-500 bg-rose-50' : 'border-line'}`}>
+              <span className="flex items-center gap-2 text-[13px] font-bold"><input type="radio" name="rm" className="accent-rose-600" checked={mode === 'delete_all'} onChange={() => setMode('delete_all')} />{t('remove.opt_delete')}</span>
+              <span className="hint ml-6">{t('remove.opt_delete_hint', { count: f.num(mine.length) })}</span>
+              {mode === 'delete_all' && (
+                <label className="ml-6 mt-3 flex items-center gap-2 text-[12px] font-bold text-rose-800 cursor-pointer">
+                  <input type="checkbox" className="w-4 h-4 accent-rose-600" checked={sure} onChange={e => setSure(e.target.checked)} />{t('remove.confirm_check')}
+                </label>
+              )}
+            </label>
+          </div>
+        )}
+
+        {holds && (
+          <div className="rounded-lg border border-line px-3 py-2.5 text-[13px]" data-testid="remove-preview">
+            <div className="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-1">{t('remove.after_title')}</div>
+            <div className="font-bold text-slate-800">{t('remove.after_collection', { before: money(coll), after: money(after.coll) })}</div>
+            <div className="font-bold text-slate-800">{t('remove.after_balance', { before: money(bal), after: money(after.bal) })}</div>
+          </div>
+        )}
+      </div>
     </Modal>
   );
 }

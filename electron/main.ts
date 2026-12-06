@@ -3,19 +3,22 @@ import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Store, StoreError } from './store';
+import { portableDataDir } from './datadir';
 import { AuthClient, NetworkError, SetupError } from './auth';
 import { SessionManager } from './session';
 import type { AdminState } from '../shared/auth';
-import type { EntryInput, ExpenseInput, MemberInput, Result, Settings, Snapshot } from '../shared/types';
+import type { EntryInput, ExpenseInput, MemberInput, RemoveMode, Result, Settings, Snapshot } from '../shared/types';
 import { todayISO } from '../shared/accounting';
 
-const APP_NAME = 'Bondhu Fund Basic';
+// Visible name: the society's own. DATA_NAME is only the hidden folder under %APPDATA% (kept so existing data and settings are never orphaned).
+const TITLE = 'স্বপ্ন বিলাস একতা সংঘ';
+const DATA_NAME = 'Bondhu Fund Basic';
 const isDev = !app.isPackaged && process.env.NODE_ENV === 'development';
 
 // Own name and own folders: this edition never reads or writes the data of the full Bondhu Fund app.
-app.setName(APP_NAME);
+app.setName('Shopno Bilash Ekota Shongho');
 app.commandLine.appendSwitch('lang', 'en-GB');   // dd/mm/yyyy in date fields
-app.setPath('userData', path.join(app.getPath('appData'), APP_NAME));
+app.setPath('userData', path.join(app.getPath('appData'), DATA_NAME));
 // Software rendering: a forms-and-tables app must never be left without a window by a faulty graphics driver.
 if (process.env.BF_ALLOW_GPU !== '1') app.disableHardwareAcceleration();
 
@@ -53,12 +56,12 @@ function log(msg: string) {
 }
 process.on('uncaughtException', err => {
   log('uncaughtException: ' + (err?.stack || err));
-  try { dialog.showErrorBox(APP_NAME, String(err?.stack || err)); } catch { /* ignore */ }
+  try { dialog.showErrorBox(TITLE, String(err?.stack || err)); } catch { /* ignore */ }
 });
 
 /**
  * Where the data lives.
- *  - Portable .exe: in "BondhuFundBasic-Data" next to the .exe, so the whole app can be carried on a USB stick.
+ *  - Portable .exe: in "EkotaShongho-Data" next to the .exe (an older "BondhuFundBasic-Data" folder is renamed), so the whole app can be carried on a USB stick.
  *    (If that folder cannot be written, e.g. the .exe sits in a protected folder, it falls back to the user profile.)
  *  - Anything else: %APPDATA%\Bondhu Fund Basic\data.
  */
@@ -67,7 +70,7 @@ function pickDataDir(): string {
   if (forced) return forced;
   const exeDir = process.env.PORTABLE_EXECUTABLE_DIR;
   if (app.isPackaged && exeDir) {
-    const dir = path.join(exeDir, 'BondhuFundBasic-Data');
+    const dir = portableDataDir(exeDir);
     try {
       fs.mkdirSync(dir, { recursive: true });
       const probe = path.join(dir, '.write-test');
@@ -77,7 +80,7 @@ function pickDataDir(): string {
       return dir;
     } catch (e) { log('portable folder not writable, using profile: ' + e); }
   }
-  return path.join(app.getPath('appData'), APP_NAME, 'data');
+  return path.join(app.getPath('appData'), DATA_NAME, 'data');
 }
 
 function snapshot(): Snapshot {
@@ -134,6 +137,8 @@ function registerIpc() {
 
   handle('member:save', (m: MemberInput) => { store.saveMember(m); return snapshot(); });
   handle('member:delete', (id: number) => { store.deleteMember(id); return snapshot(); });
+  handle('data:wipe', () => { store.deleteAllData(); return snapshot(); });
+  handle('member:remove', (id: number, mode: RemoveMode, refund?: number) => { store.removeMember(id, mode, refund); return snapshot(); });
   handle('entry:save', (e: EntryInput) => { store.saveEntry(e); return snapshot(); });
   handle('entry:delete', (id: number) => { store.deleteEntry(id); return snapshot(); });
   handle('expense:save', (e: ExpenseInput) => { store.saveExpense(e); return snapshot(); });
@@ -146,8 +151,8 @@ function registerIpc() {
   handle('backup:now', () => { store.backupNow('Manual'); return store.listBackups(); });
   handle('backup:saveCopy', async () => {
     const r = await dialog.showSaveDialog(win!, {
-      title: APP_NAME,
-      defaultPath: path.join(app.getPath('documents'), `BondhuFundBasic_Backup_${todayISO()}.json`),
+      title: TITLE,
+      defaultPath: path.join(app.getPath('documents'), `Backup_${todayISO()}.json`),
       filters: [{ name: 'Backup', extensions: ['json'] }],
     });
     if (r.canceled || !r.filePath) return { saved: false };
@@ -155,7 +160,7 @@ function registerIpc() {
     return { saved: true, path: r.filePath };
   });
   handle('backup:restoreFile', async () => {
-    const r = await dialog.showOpenDialog(win!, { title: APP_NAME, properties: ['openFile'], filters: [{ name: 'Backup', extensions: ['json'] }] });
+    const r = await dialog.showOpenDialog(win!, { title: TITLE, properties: ['openFile'], filters: [{ name: 'Backup', extensions: ['json'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     store.restoreFrom(r.filePaths[0]);
     return snapshot();
@@ -165,7 +170,7 @@ function registerIpc() {
 
   handle('export:csv', async (defaultName: string, content: string) => {
     const r = await dialog.showSaveDialog(win!, {
-      title: APP_NAME,
+      title: TITLE,
       defaultPath: path.join(app.getPath('documents'), safeName(defaultName, 'export.csv')),
       filters: [{ name: 'CSV (Excel)', extensions: ['csv'] }],
     });
@@ -175,7 +180,7 @@ function registerIpc() {
   });
   handle('export:pdf', async (defaultName: string) => {
     const r = await dialog.showSaveDialog(win!, {
-      title: APP_NAME,
+      title: TITLE,
       defaultPath: path.join(app.getPath('documents'), safeName(defaultName, 'report.pdf')),
       filters: [{ name: 'PDF', extensions: ['pdf'] }],
     });
@@ -193,7 +198,7 @@ function createWindow() {
   const icon = path.join(__dirname, '../build/icon.ico');
   win = new BrowserWindow({
     width: 1180, height: 760, minWidth: 1000, minHeight: 600,
-    title: APP_NAME,
+    title: TITLE,
     backgroundColor: '#f4f7f6',
     show: false,
     icon: fs.existsSync(icon) ? icon : undefined,
@@ -224,12 +229,12 @@ async function start() {
   const r = store.load();
   if (r.status === 'recovered') {
     dialog.showMessageBoxSync({
-      type: 'warning', title: APP_NAME,
+      type: 'warning', title: TITLE,
       message: `The data file was damaged, so the newest backup (${r.from}) was loaded instead.\nThe damaged file was kept as ${r.setAside}.\n\nডেটা ফাইলটি নষ্ট ছিল, তাই সর্বশেষ ব্যাকআপ (${r.from}) চালু করা হয়েছে।`,
     });
   } else if (r.status === 'empty') {
     dialog.showMessageBoxSync({
-      type: 'error', title: APP_NAME,
+      type: 'error', title: TITLE,
       message: `The data file was damaged and no backup could be read. The damaged file was kept as ${r.setAside} in:\n${store.dataDir}\n\nডেটা ফাইলটি নষ্ট এবং কোনো ব্যাকআপ পাওয়া যায়নি।`,
     });
   }
@@ -246,14 +251,14 @@ async function start() {
 // Two copies writing the same data file would overwrite each other's changes.
 if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
-    dialog.showErrorBox(APP_NAME, 'Bondhu Fund Basic is already open.\nবন্ধু ফান্ড বেসিক ইতিমধ্যে চালু আছে।');
+    dialog.showErrorBox(TITLE, 'The app is already open.\nঅ্যাপটি ইতিমধ্যে চালু আছে।');
     app.quit();
   });
 } else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(start).catch(err => {
     log('start failed: ' + (err?.stack || err));
-    dialog.showErrorBox(APP_NAME, String(err?.stack || err));
+    dialog.showErrorBox(TITLE, String(err?.stack || err));
     app.exit(1);
   });
   app.on('window-all-closed', () => app.quit());

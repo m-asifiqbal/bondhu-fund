@@ -62,7 +62,7 @@ function Shell() {
                 className={`flex-1 py-1.5 ${snap.settings.language === l ? 'bg-side-hover text-white' : 'hover:text-white'}`}>{l === 'bn' ? 'বাংলা' : 'English'}</button>
             ))}
           </div>
-          <div className="text-center text-[11px] opacity-70">{t('app.name')} · v{snap.version}</div>
+          <div className="text-center text-[11px] opacity-70">v{snap.version}</div>
         </div>
       </aside>
 

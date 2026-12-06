@@ -9,6 +9,7 @@ release/
 *.p12
 *.key
 BondhuFundBasic-Data/
+EkotaShongho-Data/
 
 # Supabase project keys and the real account seed (passwords in plain text) must never be committed
 config/supabase.json

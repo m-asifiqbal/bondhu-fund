@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../lib/app';
-import { parseDateInput } from '../lib/format';
+import { latinDigits, parseDateInput } from '../lib/format';
 import { pad } from '../../shared/accounting';
 
 /**
@@ -51,5 +51,18 @@ export function MonthField({ id, value, onChange, compact }: { id?: string; valu
         {years.map(k => <option key={k} value={k}>{f.digits(String(k))}</option>)}
       </select>
     </div>
+  );
+}
+
+/**
+ * A whole-number field for money and counts. It is a plain text box on purpose: the browser's own number box changes its value when the
+ * mouse wheel is turned over it or an arrow key is pressed (2000 quietly becomes 1998). This one never changes by itself, takes only digits
+ * (Bangla digits too, shown in the chosen language) and keeps the value as a string of Latin digits for the caller.
+ */
+export function MoneyField({ id, value, onChange, maxLength = 9, autoFocus, disabled }: { id?: string; value: string; onChange: (digits: string) => void; maxLength?: number; autoFocus?: boolean; disabled?: boolean }) {
+  const { f } = useApp();
+  return (
+    <input id={id} className="input tabular-nums" type="text" inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={maxLength} autoFocus={autoFocus} disabled={disabled}
+      value={f.digits(value)} onChange={e => onChange(latinDigits(e.target.value).replace(/[^0-9]/g, '').slice(0, maxLength))} />
   );
 }

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { Modal } from '../components/Modal';
-import { DateField, MonthField } from '../components/Fields';
+import { DateField, MoneyField, MonthField } from '../components/Fields';
 import { ExportBar, PrintHeader, PrintSignatures } from '../components/Print';
 import { addMonths, isValidDate, monthOf, totalExpenses } from '../../shared/accounting';
 import type { Expense } from '../../shared/types';
@@ -115,7 +115,7 @@ function ExpenseModal({ expense, defaultDate, onClose }: { expense: Expense | nu
         </div>
         <div>
           <label className="label" htmlFor="x-amount">{t('expense.amount')}</label>
-          <input id="x-amount" type="number" min={1} step={1} inputMode="numeric" className="input" value={amount} onChange={e => setAmount(e.target.value)} autoFocus />
+          <MoneyField id="x-amount" value={amount} onChange={setAmount} autoFocus />
         </div>
         <div className="col-span-2">
           <label className="label" htmlFor="x-cat">{t('expense.category')}</label>

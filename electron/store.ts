@@ -10,7 +10,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { DEFAULT_SETTINGS } from '../shared/types';
-import type { BackupFile, BackupKind, DbFile, Entry, EntryInput, Expense, ExpenseInput, FineWaiver, Member, MemberInput, Settings } from '../shared/types';
+import type { BackupFile, BackupKind, DbFile, Entry, EntryInput, Expense, ExpenseInput, FineWaiver, Member, MemberInput, RemoveMode, Settings } from '../shared/types';
 import { fineRows, isValidDate, isValidMonth, todayISO } from '../shared/accounting';
 
 export const SCHEMA = 1;
@@ -169,13 +169,59 @@ export class Store {
     });
   }
 
-  /** Only a member with no deposits can be deleted; everyone else is made inactive so their history stays complete. */
+  /**
+   * Deletes a member who holds no money at all (no deposits and no opening balance). Anyone else must go through removeMember(),
+   * so money is never made to vanish from the totals by accident.
+   */
   deleteMember(id: number) {
     this.mutate(db => {
-      if (!db.members.some(m => m.id === id)) fail('member_not_found');
-      if (db.entries.some(e => e.memberId === id)) fail('member_has_entries');
+      const m = db.members.find(x => x.id === id);
+      if (!m) fail('member_not_found');
+      if (db.entries.some(e => e.memberId === id) || (m!.opening || 0) > 0) fail('member_has_entries');
       db.members = db.members.filter(m => m.id !== id);
       db.waivers = db.waivers.filter(w => w.memberId !== id);
+    });
+  }
+
+  /**
+   * Removes a member, with the accounting made explicit:
+   *  - "leave":      the member is made inactive and everything stays (deposits, opening balance, ledger), so total collection is unchanged.
+   *                  `refund` (whole Taka, may be 0) is what was paid back to them; it is recorded as an expense in the category
+   *                  "Member refund", dated today, so the balance in hand falls by exactly that amount.
+   *  - "delete_all": for a member added by mistake. The member, all their deposits, their opening balance and their fine waivers are removed, so
+   *                  total collection and the balance fall by exactly their total. A safety backup (PreDelete_*.json) is saved first.
+   */
+  removeMember(id: number, mode: RemoveMode, refund = 0) {
+    const member = this.db.members.find(m => m.id === id);
+    if (!member) fail('member_not_found');
+    if (mode === 'leave') {
+      if (!isInt(refund, 0, MAX_MONEY)) fail('refund_invalid');
+      this.mutate(db => {
+        const m = db.members.find(x => x.id === id)!;
+        m.active = false;
+        if (refund > 0) db.expenses.push({ id: ++db.seq.expense, date: todayISO(), category: 'Member refund', description: `Refund to ${m.name} (ID ${m.no})`, amount: refund, createdAt: nowISO() });
+      });
+    } else if (mode === 'delete_all') {
+      this.backupNow('PreDelete');
+      this.mutate(db => {
+        db.members = db.members.filter(m => m.id !== id);
+        db.entries = db.entries.filter(e => e.memberId !== id);
+        db.waivers = db.waivers.filter(w => w.memberId !== id);
+      });
+    } else fail('mode_invalid');
+  }
+
+  /**
+   * Deletes ALL data: every member, deposit, expense and fine waiver. Settings are kept, and numbering starts again from 1.
+   * A safety backup (PreDelete_*.json, shown as "Before a delete") is saved first whenever there is anything to lose, so the
+   * books can be brought back from the backup list. Existing backup files are not touched.
+   */
+  deleteAllData() {
+    const db = this.db;
+    if (db.members.length + db.entries.length + db.expenses.length + db.waivers.length > 0) this.backupNow('PreDelete');
+    this.mutate(copy => {
+      copy.members = []; copy.entries = []; copy.expenses = []; copy.waivers = [];
+      copy.seq = { member: 0, entry: 0, expense: 0, waiver: 0 };
     });
   }
 
@@ -268,7 +314,7 @@ export class Store {
     if (!fs.existsSync(this.backupsDir)) return [];
     return fs.readdirSync(this.backupsDir)
       .map(fileName => {
-        const kind = (['Auto', 'Manual', 'PreRestore'] as BackupKind[]).find(k => fileName.startsWith(k + '_'));
+        const kind = (['Auto', 'Manual', 'PreRestore', 'PreDelete'] as BackupKind[]).find(k => fileName.startsWith(k + '_'));
         if (!kind || !fileName.endsWith('.json')) return null;
         const st = fs.statSync(path.join(this.backupsDir, fileName));
         return { fileName, kind, size: st.size, createdAt: st.mtime.toISOString() } as BackupFile;
@@ -292,6 +338,7 @@ export class Store {
     fs.writeFileSync(full, JSON.stringify(copy, null, 1), 'utf8');
     if (kind === 'Auto') this.prune('Auto', this.db.settings.backupKeep);
     if (kind === 'PreRestore') this.prune('PreRestore', 10);
+    if (kind === 'PreDelete') this.prune('PreDelete', 20);
     if (kind === 'Manual') this.prune('Manual', 30);
     const st = fs.statSync(full);
     return { fileName, kind, size: st.size, createdAt: st.mtime.toISOString() };
