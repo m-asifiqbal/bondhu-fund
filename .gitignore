@@ -1,15 +1,11 @@
-﻿node_modules/
+node_modules/
 dist/
 dist-electron/
 release/
 *.log
 
-# code-signing secrets must never be committed
+# real data and backups must never be committed
 *.pfx
 *.p12
 *.key
-.bondhu-signing/
-
-# Google OAuth client credentials (never commit)
-config/google.json
-config/supabase.json
+BondhuFundBasic-Data/

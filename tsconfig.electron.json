@@ -2,13 +2,12 @@
   "compilerOptions": {
     "target": "ES2020",
     "module": "CommonJS",
-    "outDir": "dist-electron",
+    "noEmit": true,
     "skipLibCheck": true,
     "moduleResolution": "node",
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
-    "strict": false
+    "strict": true
   },
-  "include": ["electron"]
+  "include": ["electron", "shared"]
 }
-

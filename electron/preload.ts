@@ -1,38 +1,26 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { Api } from '../shared/api';
 
-contextBridge.exposeInMainWorld('electronAPI', {
-  isElectron: true,
-  call: (method: string, args: unknown[]) => ipcRenderer.invoke('db:call', method, args),
-  appInfo: () => ipcRenderer.invoke('app:info'),
-  hijriOnline: (iso: string) => ipcRenderer.invoke('calendar:hijri', iso),
-  backup: (pin: string) => ipcRenderer.invoke('db:backup', pin),
-  restorePin: (pin: string) => ipcRenderer.invoke('db:restore-pin', pin),
-  restoreCancel: () => ipcRenderer.invoke('db:restore-cancel'),
-  restoreMaster: (password: string, masterPin: string) => ipcRenderer.invoke('db:restore-master', password, masterPin),
-  masterStatus: () => ipcRenderer.invoke('master:status'),
-  masterSetup: (password: string, masterPin: string) => ipcRenderer.invoke('master:setup', password, masterPin),
-  restore: () => ipcRenderer.invoke('db:restore'),
-  restoreSnapshot: (fileName: string) => ipcRenderer.invoke('db:restore-snapshot', fileName),
-  listSnapshots: () => ipcRenderer.invoke('db:snapshots'),
-  snapshotNow: () => ipcRenderer.invoke('db:snapshot-now'),
-  openBackupsFolder: () => ipcRenderer.invoke('app:open-backups-folder'),
-  saveText: (name: string, content: string, filters?: { name: string; extensions: string[] }[]) =>
-    ipcRenderer.invoke('file:save-text', name, content, filters),
-  savePdf: (name: string, landscape?: boolean) => ipcRenderer.invoke('file:save-pdf', name, landscape),
-  importTemplate: () => ipcRenderer.invoke('import:template'),
-  importPick: (opts: unknown) => ipcRenderer.invoke('import:pick', opts),
-  importPreview: (token: string, opts: unknown) => ipcRenderer.invoke('import:preview', token, opts),
-  importCommit: (token: string, opts: unknown) => ipcRenderer.invoke('import:commit', token, opts),
-  exportMembersXlsx: () => ipcRenderer.invoke('members:export-xlsx'),
-  exportStatements: (memberId: number | null, format: 'pdf' | 'xlsx', lang?: string) => ipcRenderer.invoke('members:export-statements', memberId, format, lang),
-  exportTable: (doc: unknown, format: 'pdf' | 'xlsx', fileName: string) => ipcRenderer.invoke('export:table', doc, format, fileName),
-  exportVoucher: (v: unknown) => ipcRenderer.invoke('export:voucher', v),
-  googleCall: (method: string, args: unknown[]) => ipcRenderer.invoke('google:call', method, args),
-  licenseCall: (method: string, args: unknown[]) => ipcRenderer.invoke('license:call', method, args),
-  onLicenseChanged: (cb: () => void) => { const h = () => cb(); ipcRenderer.on('license:changed', h); return () => { ipcRenderer.removeListener('license:changed', h); }; },
-  /** live progress of a Google sync, backup or restore */
-  onGoogleProgress: (cb: (p: unknown) => void) => { const h = (_e: unknown, p: unknown) => cb(p); ipcRenderer.on('google:progress', h); return () => { ipcRenderer.removeListener('google:progress', h); }; },
-  exportConsentPaper: (v: unknown) => ipcRenderer.invoke('export:consent', v),
-  uploadLoanConsent: (kind: string, id: number) => ipcRenderer.invoke('loan:upload-consent', kind, id),
-  openLoanConsent: (kind: string, id: number) => ipcRenderer.invoke('loan:open-consent', kind, id),
-});
+const call = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
+
+const api: Api = {
+  snapshot: () => call('app:snapshot'),
+  saveMember: m => call('member:save', m),
+  deleteMember: id => call('member:delete', id),
+  saveEntry: e => call('entry:save', e),
+  deleteEntry: id => call('entry:delete', id),
+  saveSettings: s => call('settings:save', s),
+
+  listBackups: () => call('backup:list'),
+  backupNow: () => call('backup:now'),
+  saveBackupCopy: () => call('backup:saveCopy'),
+  restoreFromFile: () => call('backup:restoreFile'),
+  restoreBackup: fileName => call('backup:restore', fileName),
+  openBackupFolder: () => call('backup:openFolder'),
+
+  saveCsv: (defaultName, content) => call('export:csv', defaultName, content),
+  savePdf: defaultName => call('export:pdf', defaultName),
+  print: () => call('export:print'),
+};
+
+contextBridge.exposeInMainWorld('api', api);
